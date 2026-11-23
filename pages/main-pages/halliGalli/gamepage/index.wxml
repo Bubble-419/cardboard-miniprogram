@@ -23,7 +23,9 @@
       <view class="rules-header">
         <text class="rules-title">线下游戏进行中</text>
         <text class="rules-subtitle" wx:if="{{isGanDengYan}}">可随时查看规则；完成后进入创意提交阶段</text>
-        <text class="rules-subtitle" wx:else>可随时查看规则；左右滑动切换图示版本</text>
+        <text class="rules-subtitle" wx:else>
+          {{canOpenFullscreenBell ? '点按「抢铃」可全屏响铃；左右滑动切换玩法' : '可随时查看规则；左右滑动切换玩法版本'}}
+        </text>
       </view>
 
       <!-- 干瞪眼：独立四步规则，不依赖情境 -->
@@ -84,8 +86,17 @@
           <swiper-item wx:for="{{ruleArtVersions}}" wx:for-item="version" wx:key="id">
             <view class="steps-card">
               <view class="steps-grid">
-                <view class="step-wrap" wx:for="{{version.steps}}" wx:for-item="step" wx:key="key">
-                  <view class="step-card">
+                <view
+                  class="step-wrap {{step.key === 'ring' && canOpenFullscreenBell ? 'is-bell-entry' : ''}}"
+                  wx:for="{{version.steps}}"
+                  wx:for-item="step"
+                  wx:key="key"
+                >
+                  <view
+                    class="step-card"
+                    data-key="{{step.key}}"
+                    catchtap="handleStepCardTap"
+                  >
                     <view class="step-img-wrap">
                       <image
                         class="step-img"
@@ -98,7 +109,9 @@
                     </view>
                     <view class="step-text-col">
                       <text class="step-title">{{step.title}}</text>
-                      <text class="step-desc">{{step.desc}}</text>
+                      <text class="step-desc">
+                        {{step.key === 'ring' && canOpenFullscreenBell ? '点按铃铛打开全屏响铃' : step.desc}}
+                      </text>
                     </view>
                   </view>
                   <view class="step-badge"><text class="step-num">{{step.num}}</text></view>
@@ -133,6 +146,41 @@
   <!-- 底部：结束线下游戏并推进到创意阶段（仅房主）；参与文档流，不遮挡内容 -->
   <view class="footer-section" wx:if="{{canEndGame}}">
     <button class="end-game-btn" bindtap="handleEndGame">结束游戏</button>
+  </view>
+</view>
+
+<!-- 房主全屏铃铛：纯本地叠层，只有铃铛与滑动返回，不新建 Route -->
+<view
+  class="fullscreen-bell-mask"
+  wx:if="{{fullscreenBellOpen}}"
+  catchtouchmove="noop"
+>
+  <view class="fullscreen-bell-stage">
+    <view
+      class="fullscreen-bell-hit {{bellPressed ? 'is-pressed' : ''}}"
+      bindtap="handleRingBell"
+      role="button"
+      aria-label="按下铃铛"
+    >
+      <image class="fullscreen-bell-icon" src="/assets/halliGalli/icon-bell.svg" mode="aspectFit" />
+      <text class="fullscreen-bell-hint">按下响铃</text>
+    </view>
+
+    <view class="bell-slide-wrap">
+      <view class="bell-slide-track">
+        <text class="bell-slide-label">滑动以返回</text>
+        <view
+          class="bell-slide-thumb"
+          style="left: {{slideThumbLeftPx}}px;"
+          catchtouchstart="onSlideTouchStart"
+          catchtouchmove="onSlideTouchMove"
+          catchtouchend="onSlideTouchEnd"
+          catchtouchcancel="onSlideTouchEnd"
+        >
+          <text class="bell-slide-thumb-arrow">›</text>
+        </view>
+      </view>
+    </view>
   </view>
 </view>
 

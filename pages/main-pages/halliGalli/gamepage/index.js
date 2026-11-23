@@ -42,7 +42,7 @@ const VERSION_STEP_DESC = {
 function buildRuleArtVersions() {
   return ['v1', 'v2'].map((id, index) => ({
     id,
-    label: `图示 ${index + 1}`,
+    label: `玩法${index + 1}`,
     steps: STEP_META.map((step, stepIndex) => ({
       key: step.key,
       title: step.title,
@@ -54,6 +54,9 @@ function buildRuleArtVersions() {
   }));
 }
 
+const BELL_RING_SRC = '/assets/halliGalli/bell-ring.wav';
+const SLIDE_RETURN_THRESHOLD = 0.82;
+
 Page(withPageInteractionLock({
   data: {
     roomId: '',
@@ -63,10 +66,16 @@ Page(withPageInteractionLock({
     currentPlayerName: '玩家1',
     isHost: false,
     canEndGame: false,
+    canOpenFullscreenBell: false,
     isGanDengYan: false,
     selectedBG: null,
     ruleArtVersions: buildRuleArtVersions(),
-    ruleArtIndex: 0
+    ruleArtIndex: 0,
+    fullscreenBellOpen: false,
+    bellPressed: false,
+    slideProgress: 0,
+    slideThumbLeftPx: 0,
+    slideTrackWidthPx: 0
   },
 
   onLoad(options) {
@@ -90,6 +99,13 @@ Page(withPageInteractionLock({
 
   onUnload() {
     this._stopStatePolling();
+    this._disposeBellAudio();
+  },
+
+  onHide() {
+    if (this.data.fullscreenBellOpen) {
+      this._closeFullscreenBell();
+    }
   },
 
   async loadRoomData(roomId) {
@@ -134,6 +150,8 @@ Page(withPageInteractionLock({
         ? endActivityCapability.allowed === true
         : isHost,
       isGanDengYan: (result.selectedModeId || roomState.selectedModeId) === 'ganDengYan',
+      canOpenFullscreenBell: isHost
+        && (result.selectedModeId || roomState.selectedModeId) !== 'ganDengYan',
       selectedBG: result.selectedBG || roomState.selectedBG || null
     });
   },
@@ -203,6 +221,154 @@ Page(withPageInteractionLock({
     });
   },
 
+  /** 点说明书「抢铃」步骤：房主进入本地全屏铃铛。 */
+  handleStepCardTap(e) {
+    const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
+    if (key !== 'ring') return;
+    this.handleOpenFullscreenBell();
+  },
+
+  /** 房主本地全屏铃铛：仅 UI 叠层，不写房间状态、不新建页面栈。 */
+  handleOpenFullscreenBell() {
+    if (!this.data.canOpenFullscreenBell || this.data.fullscreenBellOpen) return;
+    this.setData({
+      fullscreenBellOpen: true,
+      bellPressed: false,
+      slideProgress: 0,
+      slideThumbLeftPx: 0
+    });
+    this._measureSlideTrack();
+  },
+
+  handleCloseFullscreenBell() {
+    this._closeFullscreenBell();
+  },
+
+  _closeFullscreenBell() {
+    this._slideDragging = false;
+    this.setData({
+      fullscreenBellOpen: false,
+      bellPressed: false,
+      slideProgress: 0,
+      slideThumbLeftPx: 0
+    });
+  },
+
+  handleRingBell() {
+    if (!this.data.fullscreenBellOpen) return;
+    this.setData({ bellPressed: true });
+    if (this._bellPressTimer) clearTimeout(this._bellPressTimer);
+    this._bellPressTimer = setTimeout(() => {
+      if (this.data.fullscreenBellOpen) this.setData({ bellPressed: false });
+    }, 280);
+    this._playBellSound();
+    try {
+      if (typeof wx.vibrateShort === 'function') {
+        wx.vibrateShort({ type: 'medium' });
+      }
+    } catch (_) { /* ignore */ }
+  },
+
+  _ensureBellAudio() {
+    if (this._bellAudio) return this._bellAudio;
+    if (typeof wx.createInnerAudioContext !== 'function') return null;
+    const audio = wx.createInnerAudioContext();
+    audio.src = BELL_RING_SRC;
+    audio.obeyMuteSwitch = false;
+    this._bellAudio = audio;
+    return audio;
+  },
+
+  _playBellSound() {
+    const audio = this._ensureBellAudio();
+    if (!audio) return;
+    try {
+      audio.stop();
+      audio.seek(0);
+      audio.play();
+    } catch (err) {
+      console.warn('halliGalli bell sound', err);
+    }
+  },
+
+  _disposeBellAudio() {
+    if (this._bellPressTimer) {
+      clearTimeout(this._bellPressTimer);
+      this._bellPressTimer = null;
+    }
+    if (!this._bellAudio) return;
+    try {
+      this._bellAudio.stop();
+      this._bellAudio.destroy();
+    } catch (_) { /* ignore */ }
+    this._bellAudio = null;
+  },
+
+  _measureSlideTrack() {
+    const run = () => {
+      if (!this.data.fullscreenBellOpen) return;
+      const query = this.createSelectorQuery();
+      query.select('.bell-slide-track').boundingClientRect();
+      query.select('.bell-slide-thumb').boundingClientRect();
+      query.exec((rects) => {
+        const track = rects && rects[0];
+        const thumb = rects && rects[1];
+        if (!track || !track.width || !thumb || !thumb.width) return;
+        const insetPx = Math.max(2, Math.round(track.height * 0.06));
+        this._slideInsetPx = insetPx;
+        this._slideMaxTravelPx = Math.max(0, track.width - thumb.width - insetPx * 2);
+        this.setData({
+          slideTrackWidthPx: track.width,
+          slideThumbLeftPx: insetPx,
+          slideProgress: 0
+        });
+      });
+    };
+    if (typeof wx.nextTick === 'function') wx.nextTick(run);
+    else setTimeout(run, 0);
+  },
+
+  onSlideTouchStart(e) {
+    if (!this.data.fullscreenBellOpen) return;
+    const touch = e && e.touches && e.touches[0];
+    if (!touch) return;
+    this._slideDragging = true;
+    this._slideStartX = touch.clientX;
+    this._slideStartLeft = this.data.slideThumbLeftPx || this._slideInsetPx || 0;
+    if (!(this._slideMaxTravelPx > 0)) this._measureSlideTrack();
+  },
+
+  onSlideTouchMove(e) {
+    if (!this._slideDragging || !this.data.fullscreenBellOpen) return;
+    const touch = e && e.touches && e.touches[0];
+    if (!touch) return;
+    const inset = this._slideInsetPx || 0;
+    const maxTravel = this._slideMaxTravelPx || 0;
+    if (!(maxTravel > 0)) return;
+    const delta = touch.clientX - this._slideStartX;
+    const nextLeft = Math.max(inset, Math.min(inset + maxTravel, this._slideStartLeft + delta));
+    const progress = (nextLeft - inset) / maxTravel;
+    this.setData({
+      slideThumbLeftPx: nextLeft,
+      slideProgress: progress
+    });
+  },
+
+  onSlideTouchEnd() {
+    if (!this._slideDragging) return;
+    this._slideDragging = false;
+    if ((this.data.slideProgress || 0) >= SLIDE_RETURN_THRESHOLD) {
+      this._closeFullscreenBell();
+      return;
+    }
+    this.setData({
+      slideThumbLeftPx: this._slideInsetPx || 0,
+      slideProgress: 0
+    });
+  },
+
+  noop() {},
+
   /** 点击情境格：只读打开情境卡页（同创意合伙人 confirmBG 叠卡样式） */
   handleViewContext() {
     if (!this.data.selectedBG) {
@@ -252,4 +418,18 @@ Page(withPageInteractionLock({
       this._startStatePolling();
     }
   }
-}, ['handleEndGame', 'handleGoRoom', 'handleViewContext', 'onStepImgError', 'onRuleArtChange']));
+}, [
+  'handleEndGame',
+  'handleGoRoom',
+  'handleViewContext',
+  'handleStepCardTap',
+  'handleOpenFullscreenBell',
+  'handleCloseFullscreenBell',
+  'handleRingBell',
+  'onSlideTouchStart',
+  'onSlideTouchMove',
+  'onSlideTouchEnd',
+  'onStepImgError',
+  'onRuleArtChange',
+  'noop'
+]));

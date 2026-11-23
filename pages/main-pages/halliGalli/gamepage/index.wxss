@@ -132,7 +132,7 @@
   line-height: 34rpx;
 }
 
-/* ===== 两套图示：左右滑动切换 ===== */
+/* ===== 两套玩法：左右滑动切换 ===== */
 .steps-swiper-wrap {
   flex: 1;
   min-height: 0;
@@ -423,6 +423,55 @@
   line-height: 34rpx;
 }
 
+/* 房主可点的「抢铃」步骤：呼吸动效，提示点这里打开全屏铃铛 */
+.step-wrap.is-bell-entry .step-card {
+  animation: bell-entry-glow 2.4s ease-in-out infinite;
+}
+
+.step-wrap.is-bell-entry .step-img {
+  animation: bell-entry-breathe 2.4s ease-in-out infinite;
+  transform-origin: center 42%;
+}
+
+.step-wrap.is-bell-entry .step-card:active {
+  animation: none;
+  opacity: 0.9;
+  transform: scale(0.985);
+  box-shadow: 0 0 0 4rpx rgba(94, 193, 89, 0.55);
+}
+
+.step-wrap.is-bell-entry .step-card:active .step-img {
+  animation: none;
+  transform: scale(1);
+}
+
+.step-wrap.is-bell-entry .step-desc {
+  color: #45AD59;
+  font-weight: 500;
+}
+
+@keyframes bell-entry-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes bell-entry-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2rpx rgba(94, 193, 89, 0.35),
+      0 0 0 0 rgba(94, 193, 89, 0);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4rpx rgba(94, 193, 89, 0.7),
+      0 0 28rpx 4rpx rgba(94, 193, 89, 0.28);
+  }
+}
+
 /* ===== 底部按钮：文档流占位，不遮挡说明内容 ===== */
 .footer-section {
   flex-shrink: 0;
@@ -460,4 +509,114 @@
 
 .end-game-btn:active {
   opacity: 0.9;
+}
+
+/* ===== 房主全屏铃铛（纯本地叠层） ===== */
+.fullscreen-bell-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  background: #FAFAFA;
+  display: flex;
+  flex-direction: column;
+}
+
+.fullscreen-bell-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx 48rpx calc(32rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.fullscreen-bell-hit {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28rpx;
+  transition: transform 120ms ease-out;
+}
+
+.fullscreen-bell-hit.is-pressed {
+  transform: scale(0.94);
+}
+
+.fullscreen-bell-icon {
+  width: 420rpx;
+  height: 420rpx;
+}
+
+.fullscreen-bell-hint {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #9CA3AF;
+  line-height: 40rpx;
+}
+
+.bell-slide-wrap {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 680rpx;
+  padding-top: 24rpx;
+  box-sizing: border-box;
+}
+
+.bell-slide-track {
+  position: relative;
+  height: 96rpx;
+  border-radius: 9999rpx;
+  background: #EAF6E8;
+  border: 2rpx solid #DCEFD8;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.bell-slide-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #6B7280;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.bell-slide-thumb {
+  position: absolute;
+  top: 6rpx;
+  left: 0;
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 9999rpx;
+  background: #5EC159;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 24rpx rgba(40, 119, 35, 0.22);
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.bell-slide-thumb-arrow {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #FFFFFF;
+  line-height: 1;
+  margin-left: 4rpx;
 }

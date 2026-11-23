@@ -160,7 +160,7 @@ test('Halli 说明图支持 v1/v2 左右滑动，发牌翻牌文案随版本互�
   assert.match(halliJs, /deal:\s*'每位玩家获得3张控件形态卡'/);
   assert.match(halliJs, /flip:\s*'展示本轮交互方式卡'/);
   assert.match(halliWxml, /class="steps-swiper"/);
-  assert.match(halliWxml, /左右滑动切换图示版本/);
+  assert.match(halliWxml, /左右滑动切换玩法版本/);
   assert.match(halliWxss, /\.rule-art-dot/);
 
   ['deal', 'flip', 'ring', 'play', 'vote', 'judge'].forEach((key) => {

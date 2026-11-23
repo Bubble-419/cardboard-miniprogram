@@ -1,0 +1,20 @@
+<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <ellipse cx="48" cy="82" rx="28" ry="6" fill="#287723" opacity="0.18"/>
+  <path d="M18 62c0-2.2 1.8-4 4-4h52c2.2 0 4 1.8 4 4v4c0 4.4-3.6 8-8 8H26c-4.4 0-8-3.6-8-8v-4z" fill="#45AD59"/>
+  <path d="M22 58c0-16.5 10.3-30 26-30s26 13.5 26 30H22z" fill="#F7FBF7"/>
+  <path d="M22 58c0-16.5 10.3-30 26-30s26 13.5 26 30H22z" fill="url(#bellShine)" opacity="0.35"/>
+  <path d="M28 58c1.5-13.2 9.2-24 20-24s18.5 10.8 20 24H28z" fill="#EAF6E8"/>
+  <rect x="42" y="18" width="12" height="14" rx="6" fill="#5EC159"/>
+  <circle cx="48" cy="18" r="8" fill="#45AD59"/>
+  <circle cx="48" cy="16" r="3.2" fill="#EAF6E8"/>
+  <path d="M20 48c-4-1-8 2-7 6" stroke="#5EC159" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <path d="M16 40c-6-2-11 4-9 9" stroke="#5EC159" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+  <path d="M76 48c4-1 8 2 7 6" stroke="#5EC159" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+  <path d="M80 40c6-2 11 4 9 9" stroke="#5EC159" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+  <defs>
+    <linearGradient id="bellShine" x1="34" y1="28" x2="70" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#5EC159" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+</svg>
