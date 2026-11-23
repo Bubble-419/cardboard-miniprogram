@@ -218,7 +218,7 @@
   box-sizing: border-box;
   background: transparent;
   border-radius: 18rpx;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .my-word-card-frame flip-word-card,
@@ -606,7 +606,7 @@
   aspect-ratio: 876 / 609;
   background: transparent;
   border-radius: 18rpx;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .viewer-blurb {

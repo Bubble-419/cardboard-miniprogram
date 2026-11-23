@@ -5,12 +5,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
+  /* 只给固定底栏 + 安全区留空，避免词卡与「上一页」之间大块留白 */
+  padding-bottom: calc(140rpx + env(safe-area-inset-bottom));
 }
 
-/* 牌库底栏：加高渐变叠底层，列表滚过时自然淡出 */
+/* 牌库底栏：保留短渐变叠底，不再额外垫高 */
 .footer {
-  padding-top: 72rpx;
+  padding-top: 24rpx;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
 }
 
 .container > player-top-bar,
@@ -80,7 +82,7 @@
   height: 0;
   min-height: 0;
   width: 100%;
-  padding: 0 28rpx 40rpx;
+  padding: 0 28rpx 16rpx;
   box-sizing: border-box;
 }
 
@@ -256,7 +258,8 @@
   aspect-ratio: 876 / 609;
   background: transparent;
   border-radius: 18rpx;
-  overflow: hidden;
+  /* 可见：放大按钮用 translateZ 浮在卡面上，hidden 会在部分真机裁掉热区 */
+  overflow: visible;
 }
 
 .viewer-card-frame flip-word-card {

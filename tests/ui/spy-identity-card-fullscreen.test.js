@@ -57,7 +57,9 @@ test('左下角放大图标请求横屏全屏，且不触发翻页', () => {
   const markup = read('packageSpy/components/flip-word-card/index.wxml');
   assert.match(markup, /class="flip-expand-btn"/);
   assert.match(markup, /catchtap="onExpandTap"/);
+  assert.match(markup, /catchtouchend="onExpandTouchEnd"/);
   assert.match(markup, /wx:if="\{\{fullscreenOnAssigned\}\}"/);
+  assert.match(markup, /icon-expand-diag\.svg/);
 
   const component = makeComponent(loadComponent(), {
     fullscreenOnAssigned: true,
@@ -70,13 +72,19 @@ test('左下角放大图标请求横屏全屏，且不触发翻页', () => {
   const flips = [];
   component._flipTo = (next, dir) => { flips.push({ next, dir }); };
 
-  component.onExpandTap();
+  component.onExpandTouchStart({
+    changedTouches: [{ clientX: 200, clientY: 300 }]
+  });
+  component.onExpandTouchEnd();
   assert.equal(component.events.length, 1);
   assert.equal(component.events[0].name, 'fullscreen');
   assert.equal(component.events[0].detail.word, '海洋');
   assert.equal(component.events[0].detail.src, 'word.png');
   assert.equal(component.data.cardState, 'assignedWord');
   assert.deepEqual(flips, []);
+
+  component.onExpandTap();
+  assert.equal(component.events.length, 1, 'touchend 后短时兜底 tap 不应连开全屏');
 });
 
 test('上下滑动仍翻页，翻面动画期间不误开全屏', (t) => {

@@ -301,11 +301,15 @@ test('开启全屏后单击立即翻页，放大图标打开全屏', () => {
   assert.deepEqual(events, []);
 
   flips.length = 0;
-  component.onExpandTap();
+  component.onExpandTouchStart({
+    changedTouches: [{ clientX: 40, clientY: 40 }]
+  });
+  component.onExpandTouchEnd();
   assert.equal(events.length, 1);
   assert.equal(events[0].name, 'fullscreen');
   assert.deepEqual(flips, []);
 });
+
 test('谁是卧底牌库按四类分组且编号归属正确', () => {
   const {
     listLibraryCategories,
@@ -328,8 +332,17 @@ test('谁是卧底牌库按四类分组且编号归属正确', () => {
     [
       ['开关', '单击', '按下', '持续触发', '长按', '双击', '多点开关', '多点有序点击', '多点同时点击'],
       ['拖拽', '甩动', '翻动', '滑动切换', '越界切换', '晃动/震动', '捏合缩放', '环绕旋转', '整体移动'],
-      ['限位点击', '长按拖拽', '双按拖拽', '轻扫切换', '域控式移动', '力速调幅', '异位连触', '向量菜单', '动势点选'],
+      ['限位点击', '长按拖拽', '双按拖拽', '轻扫切换', '力速调幅', '域控式移动', '异位连触', '向量菜单', '动势点选'],
       ['快击', '点击缓冲', '缓冲连发', '边缘滑入', '滑入停留', '方向解耦', '轻拨', '点拖互斥', '捏合解耦']
+    ]
+  );
+  assert.deepEqual(
+    categories.map((item) => item.cards.map((card) => card.no)),
+    [
+      ['1-a', '1-b', '1-c', '1-d', '1-e', '1-f', '1-g', '1-h', '1-i'],
+      ['2-a', '2-b', '2-c', '2-d', '2-e', '2-f', '2-g', '2-h', '2-i'],
+      ['3-a', '3-b', '3-c', '3-d', '3-e', '3-f', '3-g', '3-h', '3-i'],
+      ['4-a', '4-b', '4-c', '4-d', '4-e', '4-f', '4-g', '4-h', '4-i']
     ]
   );
 

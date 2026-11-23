@@ -28,7 +28,6 @@ function cardAssetUrl(rel) {
 
 const CARD_BACK_WEBP = cardAssetUrl(`${WEBP_DIR}/背面3x.webp`);
 const FILE_WORD_ALIAS = { 晃动: '震动' };
-const ENGLISH_LETTERS = 'abcdefghi';
 /** 这些编号的模板卡是无后缀文件；其余第 1、2 类模板卡是 `-1` 文件。第 3、4 类全部用无后缀文件做模板卡。 */
 const ENGLISH_TEMPLATE_USES_BASE_NAME = {
   '1-B': true,
@@ -59,69 +58,70 @@ const WORD_RAW_FALLBACK = {
 };
 
 /**
- * 牌库四类分组（编号 01–36）。
+ * 牌库四类分组。编号与《交互方式通用手册》第二篇一致（如 1-a、2-d、3-h）。
  * word：资源文件名用词；displayName / blurbWord 可选，用于展示别名与简介来源。
+ * 力速调幅对应手册 3-e「速率式滑动」。
  */
 const LIBRARY_CATEGORIES = [
   {
     id: 'click',
     title: '点击类',
     cards: [
-      { no: '01', word: '开关' },
-      { no: '02', word: '单击' },
-      { no: '03', word: '按下' },
-      { no: '04', word: '持续触发' },
-      { no: '05', word: '长按' },
-      { no: '06', word: '双击' },
-      { no: '07', word: '多点开关' },
-      { no: '08', word: '多点有序点击' },
-      { no: '09', word: '多点同时点击' }
+      { no: '1-a', word: '开关' },
+      { no: '1-b', word: '单击' },
+      { no: '1-c', word: '按下' },
+      { no: '1-d', word: '持续触发' },
+      { no: '1-e', word: '长按' },
+      { no: '1-f', word: '双击' },
+      { no: '1-g', word: '多点开关' },
+      { no: '1-h', word: '多点有序点击' },
+      { no: '1-i', word: '多点同时点击' }
     ]
   },
   {
     id: 'motion',
     title: '位移类',
     cards: [
-      { no: '10', word: '拖拽' },
-      { no: '11', word: '甩动' },
-      { no: '12', word: '翻动' },
-      { no: '13', word: '滑动切换' },
-      { no: '14', word: '越界切换' },
+      { no: '2-a', word: '拖拽' },
+      { no: '2-b', word: '甩动' },
+      { no: '2-c', word: '翻动' },
+      { no: '2-d', word: '滑动切换' },
+      { no: '2-e', word: '越界切换' },
       // 资源文件名为「震动」；对局词库条目为「晃动」
-      { no: '15', word: '震动', displayName: '晃动/震动', blurbWord: '晃动' },
-      { no: '16', word: '捏合缩放' },
-      { no: '17', word: '环绕旋转' },
-      { no: '18', word: '整体移动' }
+      { no: '2-f', word: '震动', displayName: '晃动/震动', blurbWord: '晃动' },
+      { no: '2-g', word: '捏合缩放' },
+      { no: '2-h', word: '环绕旋转' },
+      { no: '2-i', word: '整体移动' }
     ]
   },
   {
     id: 'multi',
     title: '多维协同',
     cards: [
-      { no: '19', word: '限位点击' },
-      { no: '20', word: '长按拖拽' },
-      { no: '21', word: '双按拖拽' },
-      { no: '22', word: '轻扫切换' },
-      { no: '23', word: '域控式移动' },
-      { no: '24', word: '力速调幅' },
-      { no: '25', word: '异位连触' },
-      { no: '26', word: '向量菜单' },
-      { no: '27', word: '动势点选' }
+      { no: '3-a', word: '限位点击' },
+      { no: '3-b', word: '长按拖拽' },
+      { no: '3-c', word: '双按拖拽' },
+      { no: '3-d', word: '轻扫切换' },
+      { no: '3-e', word: '力速调幅' },
+      { no: '3-f', word: '域控式移动' },
+      { no: '3-g', word: '异位连触' },
+      { no: '3-h', word: '向量菜单' },
+      { no: '3-i', word: '动势点选' }
     ]
   },
   {
     id: 'conflict',
     title: '冲突调和',
     cards: [
-      { no: '28', word: '快击' },
-      { no: '29', word: '点击缓冲' },
-      { no: '30', word: '缓冲连发' },
-      { no: '31', word: '边缘滑入' },
-      { no: '32', word: '滑入停留' },
-      { no: '33', word: '方向解耦' },
-      { no: '34', word: '轻拨' },
-      { no: '35', word: '点拖互斥' },
-      { no: '36', word: '捏合解耦' }
+      { no: '4-a', word: '快击' },
+      { no: '4-b', word: '点击缓冲' },
+      { no: '4-c', word: '缓冲连发' },
+      { no: '4-d', word: '边缘滑入' },
+      { no: '4-e', word: '滑入停留' },
+      { no: '4-f', word: '方向解耦' },
+      { no: '4-g', word: '轻拨' },
+      { no: '4-h', word: '点拖互斥' },
+      { no: '4-i', word: '捏合解耦' }
     ]
   }
 ];
@@ -147,13 +147,14 @@ function assetWord(word) {
 
 function englishStem(fileWord) {
   for (let groupIndex = 0; groupIndex < LIBRARY_CATEGORIES.length; groupIndex += 1) {
-    const cardIndex = LIBRARY_CATEGORIES[groupIndex].cards.findIndex((item) => item.word === fileWord);
-    if (cardIndex < 0) continue;
-    const groupNo = groupIndex + 1;
-    const letter = groupNo === 1
-      ? ENGLISH_LETTERS.charAt(cardIndex).toUpperCase()
-      : ENGLISH_LETTERS.charAt(cardIndex);
-    return `${groupNo}-${letter}`;
+    const card = LIBRARY_CATEGORIES[groupIndex].cards.find((item) => item.word === fileWord);
+    if (!card || !card.no) continue;
+    // 英文资源文件名：第 1 类大写字母（1-A），其余小写（2-a）
+    if (groupIndex === 0) {
+      const [group, letter] = card.no.split('-');
+      return `${group}-${String(letter || '').toUpperCase()}`;
+    }
+    return card.no;
   }
   return '';
 }

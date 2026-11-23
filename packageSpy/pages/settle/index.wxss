@@ -152,7 +152,7 @@
   aspect-ratio: 876 / 609;
   background: transparent;
   border-radius: 18rpx;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .viewer-card-frame flip-word-card {

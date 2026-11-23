@@ -108,6 +108,10 @@ Component({
       this._clearFlipTimers();
       if (this._tapGuardTimer) clearTimeout(this._tapGuardTimer);
       this._tapGuardTimer = null;
+      if (this._expandLockTimer) clearTimeout(this._expandLockTimer);
+      this._expandLockTimer = null;
+      this._expandLock = false;
+      this._expandTouch = null;
     },
 
     _srcForState(state) {
@@ -276,11 +280,50 @@ Component({
       });
     },
 
-    /** 放大按钮独占手势，避免冒泡到卡面触发翻页 */
-    onExpandCatch() {},
+    /** 放大按钮独占手势，避免冒泡到卡面触发翻页；真机优先走 touchend */
+    onExpandTouchStart(e) {
+      const t = e && e.changedTouches && e.changedTouches[0];
+      this._expandTouch = t
+        ? { x: t.clientX, y: t.clientY, moved: false }
+        : { x: 0, y: 0, moved: false };
+    },
+
+    onExpandTouchMove(e) {
+      if (!this._expandTouch) return;
+      const t = e && e.changedTouches && e.changedTouches[0];
+      if (!t) return;
+      const dx = t.clientX - this._expandTouch.x;
+      const dy = t.clientY - this._expandTouch.y;
+      if (Math.abs(dx) > TAP_SLOP_PX || Math.abs(dy) > TAP_SLOP_PX) {
+        this._expandTouch.moved = true;
+      }
+    },
+
+    onExpandTouchEnd() {
+      const touch = this._expandTouch;
+      this._expandTouch = null;
+      if (!touch || touch.moved) return;
+      this._requestFullscreenFromExpand();
+    },
+
+    onExpandTouchCancel() {
+      this._expandTouch = null;
+    },
 
     onExpandTap() {
+      // touchend 已处理后，短时间内忽略兜底 tap，避免连开两次全屏
+      this._requestFullscreenFromExpand();
+    },
+
+    _requestFullscreenFromExpand() {
       if (this.data.animating || !this.data.fullscreenOnAssigned) return;
+      if (this._expandLock) return;
+      this._expandLock = true;
+      if (this._expandLockTimer) clearTimeout(this._expandLockTimer);
+      this._expandLockTimer = setTimeout(() => {
+        this._expandLock = false;
+        this._expandLockTimer = null;
+      }, 360);
       this._emitFullscreen();
     },
 

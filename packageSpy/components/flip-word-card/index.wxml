@@ -48,16 +48,16 @@
     </view>
   </view>
 
-  <!-- 叠在图片上层：独立热区，单击翻页无延迟 -->
+  <!-- 独立热区：置于 3D 卡面之上；真机用 touchend 触发，避免 tap 被父级手势吃掉 -->
   <view
     wx:if="{{fullscreenOnAssigned}}"
     class="flip-expand-btn"
     role="button"
     aria-label="放大图片"
-    catchtouchstart="onExpandCatch"
-    catchtouchmove="onExpandCatch"
-    catchtouchend="onExpandCatch"
-    catchtouchcancel="onExpandCatch"
+    catchtouchstart="onExpandTouchStart"
+    catchtouchmove="onExpandTouchMove"
+    catchtouchend="onExpandTouchEnd"
+    catchtouchcancel="onExpandTouchCancel"
     catchtap="onExpandTap"
   >
     <image

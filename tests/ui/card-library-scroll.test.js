@@ -23,8 +23,8 @@ test('禁用页面滚动的 Spy owner 内，四类牌库必须由有界的内部
   assert.match(styles, /\.category-list\s*\{[^}]*flex:\s*1/);
   assert.match(styles, /\.category-list\s*\{[^}]*min-height:\s*0/);
   assert.match(styles, /\.category-list\s*\{[^}]*height:\s*0/);
-  assert.match(styles, /padding-bottom:\s*calc\(200rpx \+ env\(safe-area-inset-bottom\)\)/,
-    '固定后退按钮和安全区不能遮挡最后一类词卡');
+  assert.match(styles, /padding-bottom:\s*calc\(140rpx \+ env\(safe-area-inset-bottom\)\)/,
+    '固定后退按钮和安全区不能遮挡最后一类词卡，且底部留白不宜过大');
 });
 
 test('牌库最后一类词卡仍可打开/关闭；后退只关闭本地屏幕并保留 owner 与草稿', async () => {
