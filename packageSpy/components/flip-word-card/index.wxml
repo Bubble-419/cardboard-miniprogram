@@ -1,7 +1,7 @@
 <view
   class="flip-scene {{landscapeGestures ? 'is-landscape' : ''}} {{imageMode === 'aspectFill' ? 'is-cover' : ''}}"
 >
-  <!-- 透视仅包住卡面，避免把左下角放大按钮压进 3D 层 -->
+  <!-- 透视仅包住卡面，避免把右下角放大按钮压进 3D 层 -->
   <view
     class="flip-stage {{animating ? 'is-animating' : ''}}"
     hover-class="is-pressed"
@@ -27,7 +27,7 @@
         <view wx:else class="flip-back-fallback">
           <view class="flip-back-pattern"></view>
           <text class="flip-back-title">词语卡</text>
-          <text class="flip-back-hint">点击或上下滑动翻页，左下角放大</text>
+          <text class="flip-back-hint">点击或上下滑动翻页，右下角放大</text>
         </view>
       </view>
 
@@ -60,10 +60,6 @@
     catchtouchcancel="onExpandTouchCancel"
     catchtap="onExpandTap"
   >
-    <image
-      class="flip-expand-icon"
-      src="/assets/icons/icon-expand-diag.svg"
-      mode="aspectFit"
-    />
+    <view class="flip-expand-icon"></view>
   </view>
 </view>

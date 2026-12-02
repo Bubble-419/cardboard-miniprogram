@@ -53,13 +53,16 @@ test('开启全屏后单击立即翻页，不打开全屏', () => {
   assert.deepEqual(flips, [{ next: 'word1', dir: 'up' }]);
 });
 
-test('左下角放大图标请求横屏全屏，且不触发翻页', () => {
+test('右下角放大图标请求横屏全屏，且不触发翻页', () => {
   const markup = read('packageSpy/components/flip-word-card/index.wxml');
+  const styles = read('packageSpy/components/flip-word-card/index.wxss');
   assert.match(markup, /class="flip-expand-btn"/);
   assert.match(markup, /catchtap="onExpandTap"/);
   assert.match(markup, /catchtouchend="onExpandTouchEnd"/);
   assert.match(markup, /wx:if="\{\{fullscreenOnAssigned\}\}"/);
-  assert.match(markup, /icon-expand-diag\.svg/);
+  assert.match(markup, /<view class="flip-expand-icon">/);
+  assert.doesNotMatch(markup, /icon-expand-diag\.svg/);
+  assert.match(styles, /\.flip-expand-btn\s*\{[\s\S]*?right:\s*16rpx;/);
 
   const component = makeComponent(loadComponent(), {
     fullscreenOnAssigned: true,
@@ -127,9 +130,10 @@ test('发言页将卡牌全屏做成本地横屏叠层，并提供明确关闭�
   const styles = read('packageSpy/pages/speak/index.wxss');
 
   assert.match(markup, /class="my-word-expand-btn"/);
-  assert.match(markup, /icon-expand-diag\.svg/);
+  assert.match(markup, /<view class="my-word-expand-icon">/);
+  assert.doesNotMatch(markup, /icon-expand-diag\.svg/);
   assert.match(markup, /catchtap="onExpandMyWordCard"/);
-  assert.match(styles, /\.my-word-expand-btn\s*\{[\s\S]*?left:\s*16rpx;/);
+  assert.match(styles, /\.my-word-expand-btn\s*\{[\s\S]*?right:\s*16rpx;/);
   assert.match(styles, /rgba\(0,\s*0,\s*0,\s*0\.45\)/);
   assert.match(markup, /fullscreenOnAssigned="\{\{true\}\}"/);
   assert.match(markup, /bind:fullscreen="onOpenLibraryCardFullscreen"/);

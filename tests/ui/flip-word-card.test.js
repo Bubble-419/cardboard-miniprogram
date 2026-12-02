@@ -264,19 +264,34 @@ test('小位移点击在 touchend 即翻面，不依赖系统 tap', () => {
   assert.equal(flips.length, 1, 'touchend 已翻面后的 tap 不应连翻');
 });
 
-test('发言页与牌库提示支持点击/滑动翻页与左下角放大全屏，不依赖失效的侧滑配置', () => {
+test('发言页与牌库的放大入口使用可见图标并固定在右下角', () => {
   const speakWxml = read('packageSpy/pages/speak/index.wxml');
   const libraryWxml = read('packageSpy/pages/cardLibrary/index.wxml');
   const speakJson = read('packageSpy/pages/speak/index.json');
   const libraryJson = read('packageSpy/pages/cardLibrary/index.json');
+  const speakWxss = read('packageSpy/pages/speak/index.wxss');
   const cardWxml = read('packageSpy/components/flip-word-card/index.wxml');
+  const cardWxss = read('packageSpy/components/flip-word-card/index.wxss');
 
   assert.match(speakWxml, /点击或上下滑动翻页/);
   assert.match(libraryWxml, /点击或上下滑动翻页/);
-  assert.match(speakWxml, /左下角图标横屏全屏/);
-  assert.match(libraryWxml, /左下角图标横屏全屏/);
+  assert.match(speakWxml, /右下角图标横屏全屏/);
+  assert.match(libraryWxml, /右下角图标横屏全屏/);
   assert.match(cardWxml, /flip-expand-btn/);
-  assert.match(cardWxml, /icon-expand-diag\.svg/);
+  assert.match(cardWxml, /<view class="flip-expand-icon">/);
+  assert.doesNotMatch(cardWxml, /icon-expand-diag\.svg/);
+  assert.match(speakWxml, /<view class="my-word-expand-icon">/);
+  assert.doesNotMatch(speakWxml, /icon-expand-diag\.svg/);
+  const speakButtonRule = speakWxss.match(/\.my-word-expand-btn\s*\{[\s\S]*?\}/)[0];
+  assert.match(speakButtonRule, /right:\s*16rpx/);
+  assert.doesNotMatch(speakButtonRule, /left:/);
+  assert.match(speakWxss, /\.my-word-expand-icon::before/);
+  assert.match(speakWxss, /\.my-word-expand-icon::after/);
+  const buttonRule = cardWxss.match(/\.flip-expand-btn\s*\{[\s\S]*?\}/)[0];
+  assert.match(buttonRule, /right:\s*16rpx/);
+  assert.doesNotMatch(buttonRule, /left:/);
+  assert.match(cardWxss, /\.flip-expand-icon::before/);
+  assert.match(cardWxss, /\.flip-expand-icon::after/);
   assert.doesNotMatch(speakJson, /disableSwipeBack/);
   assert.doesNotMatch(libraryJson, /disableSwipeBack/);
 });
