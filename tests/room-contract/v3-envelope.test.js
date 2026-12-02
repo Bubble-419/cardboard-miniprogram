@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  PROTOCOL_VERSION, COMMAND_TYPES, COMMAND_CONTEXT, MODE, normalizeMode,
+  PROTOCOL_VERSION, COMMAND_TYPES, COMMAND_CONTEXT, MODE, SPY_WORD_SCOPE, normalizeMode,
   validateCommandEnvelope, validateMemberView
 } = require('@cardboard/room-contracts');
 
@@ -86,6 +86,24 @@ test('干瞪眼使用独立模式枚举，兼容客户端 modeId', () => {
   assert.equal(MODE.GAN_DENG_YAN, 'GAN_DENG_YAN');
   assert.equal(normalizeMode('ganDengYan'), MODE.GAN_DENG_YAN);
   assert.equal(normalizeMode('GAN_DENG_YAN'), MODE.GAN_DENG_YAN);
+});
+
+test('Spy 开局词库范围只接受非空、不重复的已知枚举', () => {
+  const context = { sessionId: 'spy-session' };
+  assert.equal(validateCommandEnvelope(envelope(COMMAND_TYPES.START_SPY_GAME, {
+    context,
+    payload: { wordScopes: [SPY_WORD_SCOPE.CLICK_SINGLE, SPY_WORD_SCOPE.SYNERGY] }
+  })).ok, true);
+  assert.equal(validateCommandEnvelope(envelope(COMMAND_TYPES.START_SPY_GAME, {
+    context,
+    payload: {}
+  })).ok, true, '旧客户端不传范围时应保持全选默认');
+  for (const wordScopes of [[], ['UNKNOWN'], [SPY_WORD_SCOPE.CONFLICT, SPY_WORD_SCOPE.CONFLICT]]) {
+    assert.equal(validateCommandEnvelope(envelope(COMMAND_TYPES.START_SPY_GAME, {
+      context,
+      payload: { wordScopes }
+    })).ok, false);
+  }
 });
 
 test('指令、context 与 payload 都拒绝未知或模糊结构', () => {

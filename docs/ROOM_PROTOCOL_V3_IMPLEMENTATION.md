@@ -655,6 +655,12 @@ Spy 的 `START_NEXT_SPY_ROUND` 在无淘汰时重新洗牌；有淘汰时则保�
 
 ## 8. Spy 状态机与秘密边界
 
+`START_SPY_GAME.payload.wordScopes` 由 Host 在 `SPY_INTRO` 提交，可选值为
+`CLICK_SINGLE / CLICK_MULTI / MOTION_SINGLE / MOTION_MULTI / SYNERGY / CONFLICT`。数组必须非空、
+不重复且只含已知值；旧客户端不传时按全选处理。预设对比词对只有在两个词都属于已选范围时才能被抽取，
+自由随机词对的两个词也都从该范围取值。首局选择保存在服务端 `modeState.spy.wordScopes`，
+`RESTART_SPY_GAME` 沿用原范围；该字段不进入 Member View，页面不得用它分支已开始的对局。
+
 ```mermaid
 stateDiagram-v2
   [*] --> SPY_INTRO

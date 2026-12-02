@@ -2,6 +2,7 @@
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const { SPY_WORD_SCOPE } = require('@cardboard/room-contracts');
 const {
   SPY_WORD_PAIRS,
   WORD_ENTRIES,
@@ -95,5 +96,41 @@ describe('pickRandomWordPair 80/20', () => {
     assert.ok(result);
     assert.equal(result.id, SPY_WORD_PAIRS[3].id);
     assert.equal(blocked.includes(pairIdentityKey(result)), false);
+  });
+
+  it('为 36 个词条标注可筛选的六个范围', () => {
+    const counts = WORD_ENTRIES.reduce((result, entry) => {
+      result[entry.scope] = (result[entry.scope] || 0) + 1;
+      return result;
+    }, {});
+    assert.deepEqual(counts, {
+      [SPY_WORD_SCOPE.CLICK_SINGLE]: 6,
+      [SPY_WORD_SCOPE.CLICK_MULTI]: 3,
+      [SPY_WORD_SCOPE.MOTION_SINGLE]: 6,
+      [SPY_WORD_SCOPE.MOTION_MULTI]: 3,
+      [SPY_WORD_SCOPE.SYNERGY]: 9,
+      [SPY_WORD_SCOPE.CONFLICT]: 9
+    });
+  });
+
+  it('预设对比词对的两个词都必须位于已选范围', () => {
+    const result = pickRandomWordPair(sequenceRandom([0.1, 0, 0.6]), {
+      selectedScopes: [SPY_WORD_SCOPE.CLICK_MULTI]
+    });
+    const scopeByWord = Object.fromEntries(WORD_ENTRIES.map((entry) => [entry.word, entry.scope]));
+    assert.match(result.id, /^ixdl-/);
+    assert.equal(scopeByWord[result.civilianWord], SPY_WORD_SCOPE.CLICK_MULTI);
+    assert.equal(scopeByWord[result.spyWord], SPY_WORD_SCOPE.CLICK_MULTI);
+  });
+
+  it('自由随机词对也只从已选范围内取两个不同词', () => {
+    const result = pickRandomWordPair(sequenceRandom([0.8, 0, 0, 0.6]), {
+      selectedScopes: [SPY_WORD_SCOPE.SYNERGY]
+    });
+    const scopeByWord = Object.fromEntries(WORD_ENTRIES.map((entry) => [entry.word, entry.scope]));
+    assert.match(result.id, /^random-/);
+    assert.notEqual(result.civilianWord, result.spyWord);
+    assert.equal(scopeByWord[result.civilianWord], SPY_WORD_SCOPE.SYNERGY);
+    assert.equal(scopeByWord[result.spyWord], SPY_WORD_SCOPE.SYNERGY);
   });
 });

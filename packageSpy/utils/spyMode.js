@@ -190,6 +190,7 @@ async function callSpyAction(action, data = {}) {
     case 'startAssign':
     case 'startGame':
       type = 'START_SPY_GAME';
+      if (Array.isArray(data.wordScopes)) payload = { wordScopes: data.wordScopes.slice() };
       break;
     case 'advanceSpeak':
     case 'finishSpeak':

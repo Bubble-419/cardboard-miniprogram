@@ -35,6 +35,15 @@ var require_room_contracts = __commonJS({
     var MAX_SESSION_DOCUMENT_BYTES = 6 * 1024 * 1024;
     var MAX_SYNC_RESPONSE_BYTES = 512 * 1024;
     var SPY_VOTE_DURATION_MS = 2 * 60 * 1e3;
+    var SPY_WORD_SCOPE = Object.freeze({
+      CLICK_SINGLE: "CLICK_SINGLE",
+      CLICK_MULTI: "CLICK_MULTI",
+      MOTION_SINGLE: "MOTION_SINGLE",
+      MOTION_MULTI: "MOTION_MULTI",
+      SYNERGY: "SYNERGY",
+      CONFLICT: "CONFLICT"
+    });
+    var SPY_WORD_SCOPES = Object.freeze(Object.values(SPY_WORD_SCOPE));
     var LIFECYCLE = Object.freeze({ OPEN: "OPEN", DISSOLVED: "DISSOLVED" });
     var SESSION_STATUS = Object.freeze({
       CONFIGURING: "CONFIGURING",
@@ -342,7 +351,7 @@ var require_room_contracts = __commonJS({
       REOPEN_HALLI_IDEA: [],
       SUBMIT_HALLI_IDEA: ["text"],
       COMPLETE_HALLI_SESSION: [],
-      START_SPY_GAME: [],
+      START_SPY_GAME: ["wordScopes"],
       ADVANCE_SPY_SPEAKER: [],
       OPEN_SPY_VOTE: [],
       START_SPY_QUESTION_ROUND: [],
@@ -522,6 +531,11 @@ var require_room_contracts = __commonJS({
       if (type === COMMAND_TYPES.SUBMIT_SPY_VOTE && payload.abstain !== true && !isNonEmptyString(payload.targetMemberId)) {
         return fail(ERR.INVALID_ARGUMENT, "\u8BF7\u9009\u62E9\u6295\u7968\u76EE\u6807\u6216\u5F03\u7968");
       }
+      if (type === COMMAND_TYPES.START_SPY_GAME && payload.wordScopes != null) {
+        if (!Array.isArray(payload.wordScopes) || payload.wordScopes.length < 1 || payload.wordScopes.length > SPY_WORD_SCOPES.length || payload.wordScopes.some((scope) => !SPY_WORD_SCOPES.includes(scope)) || new Set(payload.wordScopes).size !== payload.wordScopes.length) {
+          return fail(ERR.INVALID_ARGUMENT, "wordScopes \u5FC5\u987B\u662F\u975E\u7A7A\u3001\u4E0D\u91CD\u590D\u7684 Spy \u8BCD\u5E93\u8303\u56F4\u6570\u7EC4");
+        }
+      }
       if (type === COMMAND_TYPES.SUBMIT_SPY_VOTE && payload.abstain === true && payload.targetMemberId != null) {
         return fail(ERR.INVALID_ARGUMENT, "\u5F03\u7968\u65F6\u4E0D\u80FD\u540C\u65F6\u6307\u5B9A\u6295\u7968\u76EE\u6807");
       }
@@ -690,6 +704,8 @@ var require_room_contracts = __commonJS({
       MAX_SESSION_DOCUMENT_BYTES,
       MAX_SYNC_RESPONSE_BYTES,
       SPY_VOTE_DURATION_MS,
+      SPY_WORD_SCOPE,
+      SPY_WORD_SCOPES,
       LIFECYCLE,
       SESSION_STATUS,
       MODE,
@@ -1883,50 +1899,51 @@ var require_halli = __commonJS({
 // packages/room-domain/spyWordPairs.js
 var require_spyWordPairs = __commonJS({
   "packages/room-domain/spyWordPairs.js"(exports2, module2) {
+    var { SPY_WORD_SCOPE, SPY_WORD_SCOPES } = require_room_contracts();
     var WORD_ENTRIES = [
       // ── 点击类：单点 ──
-      { word: "\u5F00\u5173", blurb: "\u63A7\u4EF6 0/1 \u72B6\u6001\u76F4\u63A5\u5BF9\u5E94\u7269\u4EF6\u72B6\u6001\uFF0C\u72B6\u6001\u4E0D\u53D8\u5219\u7269\u4EF6\u4E0D\u53D8\uFF0C\u4E0D\u5173\u5FC3\u52A8\u4F5C\u8FC7\u7A0B\u3002" },
-      { word: "\u5355\u51FB", blurb: "\u9700\u5B8C\u6210\u6309\u4E0B\u518D\u62AC\u8D77\uFF080\u21921\u21920\uFF09\u624D\u89E6\u53D1\u4E00\u6B21\uFF0C\u4E0D\u7559\u5B58\u72B6\u6001\uFF0C\u62AC\u8D77\u65F6\u751F\u6548\u3002" },
-      { word: "\u6309\u4E0B", blurb: "\u6355\u6349\u4ECE 0\u21921 \u7684\u77AC\u65F6\u53D8\u5316\u5373\u89E6\u53D1\uFF0C\u4E0D\u8981\u6C42\u62AC\u8D77\uFF0C\u4E5F\u4E0D\u7559\u5B58\u72B6\u6001\u3002" },
-      { word: "\u53CC\u51FB", blurb: "\u5728\u65F6\u95F4\u7A97\u53E3\u5185\u5B8C\u6210\u4E24\u6B21 0\u21921\u21920 \u53D8\u5316\u624D\u89E6\u53D1\uFF0C\u9760\u8282\u594F\u533A\u5206\u4E8E\u5355\u51FB\uFF0C\u4E0D\u7559\u5B58\u72B6\u6001\u3002" },
-      { word: "\u6301\u7EED\u89E6\u53D1", blurb: "\u6309\u4F4F\u5373\u5F00\u59CB\uFF0C\u4EE5\u56FA\u5B9A\u95F4\u9694\u5300\u901F\u8FDE\u53D1\uFF0C\u65E0\u5EF6\u65F6\u95E8\u69DB\u3002" },
-      { word: "\u957F\u6309", blurb: "\u6309\u4F4F\u8D85\u8FC7\u65F6\u95F4\u9608\u503C\u624D\u89E6\u53D1\u4E00\u6B21\uFF0C\u4E0D\u8FDE\u53D1\uFF0C\u7528\u5EF6\u8FDF\u964D\u4F4E\u8BEF\u89E6\u3002" },
+      { word: "\u5F00\u5173", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u63A7\u4EF6 0/1 \u72B6\u6001\u76F4\u63A5\u5BF9\u5E94\u7269\u4EF6\u72B6\u6001\uFF0C\u72B6\u6001\u4E0D\u53D8\u5219\u7269\u4EF6\u4E0D\u53D8\uFF0C\u4E0D\u5173\u5FC3\u52A8\u4F5C\u8FC7\u7A0B\u3002" },
+      { word: "\u5355\u51FB", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u9700\u5B8C\u6210\u6309\u4E0B\u518D\u62AC\u8D77\uFF080\u21921\u21920\uFF09\u624D\u89E6\u53D1\u4E00\u6B21\uFF0C\u4E0D\u7559\u5B58\u72B6\u6001\uFF0C\u62AC\u8D77\u65F6\u751F\u6548\u3002" },
+      { word: "\u6309\u4E0B", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u6355\u6349\u4ECE 0\u21921 \u7684\u77AC\u65F6\u53D8\u5316\u5373\u89E6\u53D1\uFF0C\u4E0D\u8981\u6C42\u62AC\u8D77\uFF0C\u4E5F\u4E0D\u7559\u5B58\u72B6\u6001\u3002" },
+      { word: "\u53CC\u51FB", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u5728\u65F6\u95F4\u7A97\u53E3\u5185\u5B8C\u6210\u4E24\u6B21 0\u21921\u21920 \u53D8\u5316\u624D\u89E6\u53D1\uFF0C\u9760\u8282\u594F\u533A\u5206\u4E8E\u5355\u51FB\uFF0C\u4E0D\u7559\u5B58\u72B6\u6001\u3002" },
+      { word: "\u6301\u7EED\u89E6\u53D1", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u6309\u4F4F\u5373\u5F00\u59CB\uFF0C\u4EE5\u56FA\u5B9A\u95F4\u9694\u5300\u901F\u8FDE\u53D1\uFF0C\u65E0\u5EF6\u65F6\u95E8\u69DB\u3002" },
+      { word: "\u957F\u6309", scope: SPY_WORD_SCOPE.CLICK_SINGLE, blurb: "\u6309\u4F4F\u8D85\u8FC7\u65F6\u95F4\u9608\u503C\u624D\u89E6\u53D1\u4E00\u6B21\uFF0C\u4E0D\u8FDE\u53D1\uFF0C\u7528\u5EF6\u8FDF\u964D\u4F4E\u8BEF\u89E6\u3002" },
       // ── 点击类：多点 ──
-      { word: "\u591A\u70B9\u5F00\u5173", blurb: "\u591A\u4E2A\u4E8C\u5143\u63A7\u4EF6\u987B\u540C\u65F6\u5904\u4E8E\u72B6\u60011\uFF0C\u7269\u4EF6\u624D\u5BF9\u5E94\u76EE\u6807\u72B6\u6001\uFF0C\u5F3A\u8C03\u7EC4\u5408\u6210\u7ACB\u7684\u7EDD\u5BF9\u6620\u5C04\u3002" },
-      { word: "\u591A\u70B9\u6709\u5E8F\u70B9\u51FB", blurb: "\u6309\u9884\u8BBE\u5148\u540E\u987A\u5E8F\u70B9\u51FB\u591A\u4E2A\u70B9\u4F4D\u5373\u53EF\uFF0C\u4E0D\u5F3A\u8C03\u70B9\u4F4D\u76F8\u5BF9\u65B9\u4F4D\u3002" },
-      { word: "\u591A\u70B9\u540C\u65F6\u70B9\u51FB", blurb: "\u591A\u4E2A\u70B9\u4F4D\u987B\u5728\u65F6\u95F4\u5BB9\u5DEE\u5185\u540C\u65F6\u5B8C\u6210\u53D8\u5316\uFF0C\u5F3A\u8C03\u540C\u6B65\u6027\uFF0C\u4E0D\u5F3A\u8C03\u70B9\u4F4D\u987A\u5E8F\u6216\u65B9\u4F4D\u3002" },
+      { word: "\u591A\u70B9\u5F00\u5173", scope: SPY_WORD_SCOPE.CLICK_MULTI, blurb: "\u591A\u4E2A\u4E8C\u5143\u63A7\u4EF6\u987B\u540C\u65F6\u5904\u4E8E\u72B6\u60011\uFF0C\u7269\u4EF6\u624D\u5BF9\u5E94\u76EE\u6807\u72B6\u6001\uFF0C\u5F3A\u8C03\u7EC4\u5408\u6210\u7ACB\u7684\u7EDD\u5BF9\u6620\u5C04\u3002" },
+      { word: "\u591A\u70B9\u6709\u5E8F\u70B9\u51FB", scope: SPY_WORD_SCOPE.CLICK_MULTI, blurb: "\u6309\u9884\u8BBE\u5148\u540E\u987A\u5E8F\u70B9\u51FB\u591A\u4E2A\u70B9\u4F4D\u5373\u53EF\uFF0C\u4E0D\u5F3A\u8C03\u70B9\u4F4D\u76F8\u5BF9\u65B9\u4F4D\u3002" },
+      { word: "\u591A\u70B9\u540C\u65F6\u70B9\u51FB", scope: SPY_WORD_SCOPE.CLICK_MULTI, blurb: "\u591A\u4E2A\u70B9\u4F4D\u987B\u5728\u65F6\u95F4\u5BB9\u5DEE\u5185\u540C\u65F6\u5B8C\u6210\u53D8\u5316\uFF0C\u5F3A\u8C03\u540C\u6B65\u6027\uFF0C\u4E0D\u5F3A\u8C03\u70B9\u4F4D\u987A\u5E8F\u6216\u65B9\u4F4D\u3002" },
       // ── 冲突调和：点击类 ──
-      { word: "\u5FEB\u51FB", blurb: "\u8C03\u548C\u5355\u51FB\u4E0E\u957F\u6309\uFF1A\u5FEB\u901F\u6309\u4E0B\u5E76\u62AC\u8D77\u5224\u5355\u51FB\uFF0C\u6309\u4F4F\u8FC7\u4E45\u5219\u5224\u957F\u6309\u3002" },
-      { word: "\u70B9\u51FB\u7F13\u51B2", blurb: "\u8C03\u548C\u5355\u51FB\u4E0E\u53CC\u51FB\uFF1A\u9996\u6B21\u70B9\u51FB\u540E\u5EF6\u8FDF\u7B49\u5F85\uFF0C\u7A97\u53E3\u5185\u6709\u7B2C\u4E8C\u51FB\u5219\u53CC\u51FB\uFF0C\u5426\u5219\u5355\u51FB\u3002" },
-      { word: "\u7F13\u51B2\u8FDE\u53D1", blurb: "\u6309\u4E0B\u5148\u7ACB\u5373\u89E6\u53D1\u4E00\u6B21\uFF0C\u7F13\u51B2\u7B49\u5F85\u540E\u518D\u8FDB\u5165\u8FDE\u7EED\u8FDE\u53D1\u3002" },
+      { word: "\u5FEB\u51FB", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u8C03\u548C\u5355\u51FB\u4E0E\u957F\u6309\uFF1A\u5FEB\u901F\u6309\u4E0B\u5E76\u62AC\u8D77\u5224\u5355\u51FB\uFF0C\u6309\u4F4F\u8FC7\u4E45\u5219\u5224\u957F\u6309\u3002" },
+      { word: "\u70B9\u51FB\u7F13\u51B2", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u8C03\u548C\u5355\u51FB\u4E0E\u53CC\u51FB\uFF1A\u9996\u6B21\u70B9\u51FB\u540E\u5EF6\u8FDF\u7B49\u5F85\uFF0C\u7A97\u53E3\u5185\u6709\u7B2C\u4E8C\u51FB\u5219\u53CC\u51FB\uFF0C\u5426\u5219\u5355\u51FB\u3002" },
+      { word: "\u7F13\u51B2\u8FDE\u53D1", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u6309\u4E0B\u5148\u7ACB\u5373\u89E6\u53D1\u4E00\u6B21\uFF0C\u7F13\u51B2\u7B49\u5F85\u540E\u518D\u8FDB\u5165\u8FDE\u7EED\u8FDE\u53D1\u3002" },
       // ── 位移类：单点 ──
-      { word: "\u62D6\u62FD", blurb: "\u4EC5\u7531\u4F4D\u7F6E\u9A71\u52A8\uFF0C\u5B9E\u65F6\u8DDF\u968F\u3001\u65E0\u60EF\u6027\u3001\u65E0\u951A\u70B9\u5F52\u4F4D\uFF0C\u677E\u624B\u5373\u505C\u3002" },
-      { word: "\u7529\u52A8", blurb: "\u4F4D\u7F6E\u52A0\u91CA\u653E\u901F\u5EA6\u9A71\u52A8\uFF0C\u91CA\u653E\u540E\u60EF\u6027\u6ED1\u884C\uFF0C\u7EC8\u70B9\u4E0D\u56FA\u5B9A\u3002" },
-      { word: "\u7FFB\u52A8", blurb: "\u4F4D\u79FB\u53EF\u8DDF\u968F\uFF0C\u91CA\u653E\u540E\u5F3A\u5236\u5438\u9644\u5230\u9884\u8BBE\u951A\u70B9\uFF0C\u5F3A\u8C03\u7ED3\u679C\u786E\u5B9A\u3002" },
-      { word: "\u6ED1\u52A8\u5207\u6362", blurb: "\u4F4D\u79FB\u8FBE\u5230\u9608\u503C\u7ACB\u523B\u8DF3\u8F6C\u72B6\u6001\uFF0C\u65E0\u9700\u91CA\u653E\uFF0C\u5BF9\u8C61\u4E0D\u5168\u7A0B\u5B9E\u65F6\u8DDF\u968F\u3002" },
-      { word: "\u8D8A\u754C\u5207\u6362", blurb: "\u4EE5\u7A7F\u8FC7\u8FB9\u754C\u7EBF\u4E3A\u552F\u4E00\u5224\u5B9A\uFF0C\u5212\u8FC7\u77AC\u95F4\u89E6\u53D1\uFF0C\u4E0D\u770B\u603B\u4F4D\u79FB\u3001\u4E0D\u9700\u8981\u91CA\u653E\u3002" },
-      { word: "\u6643\u52A8", blurb: "\u8BC6\u522B\u63A7\u4EF6\u77ED\u65F6\u95F4\u5185\u7684\u9AD8\u9891\u5F80\u590D\u4F4D\u79FB\uFF08\u5B8F\u89C2\u6446\u52A8\u6216\u5FAE\u89C2\u6572\u51FB\u8109\u51B2\uFF09\uFF0C\u4EE5\u6B64\u89E6\u53D1\u6307\u4EE4\u3002" },
+      { word: "\u62D6\u62FD", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u4EC5\u7531\u4F4D\u7F6E\u9A71\u52A8\uFF0C\u5B9E\u65F6\u8DDF\u968F\u3001\u65E0\u60EF\u6027\u3001\u65E0\u951A\u70B9\u5F52\u4F4D\uFF0C\u677E\u624B\u5373\u505C\u3002" },
+      { word: "\u7529\u52A8", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u4F4D\u7F6E\u52A0\u91CA\u653E\u901F\u5EA6\u9A71\u52A8\uFF0C\u91CA\u653E\u540E\u60EF\u6027\u6ED1\u884C\uFF0C\u7EC8\u70B9\u4E0D\u56FA\u5B9A\u3002" },
+      { word: "\u7FFB\u52A8", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u4F4D\u79FB\u53EF\u8DDF\u968F\uFF0C\u91CA\u653E\u540E\u5F3A\u5236\u5438\u9644\u5230\u9884\u8BBE\u951A\u70B9\uFF0C\u5F3A\u8C03\u7ED3\u679C\u786E\u5B9A\u3002" },
+      { word: "\u6ED1\u52A8\u5207\u6362", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u4F4D\u79FB\u8FBE\u5230\u9608\u503C\u7ACB\u523B\u8DF3\u8F6C\u72B6\u6001\uFF0C\u65E0\u9700\u91CA\u653E\uFF0C\u5BF9\u8C61\u4E0D\u5168\u7A0B\u5B9E\u65F6\u8DDF\u968F\u3002" },
+      { word: "\u8D8A\u754C\u5207\u6362", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u4EE5\u7A7F\u8FC7\u8FB9\u754C\u7EBF\u4E3A\u552F\u4E00\u5224\u5B9A\uFF0C\u5212\u8FC7\u77AC\u95F4\u89E6\u53D1\uFF0C\u4E0D\u770B\u603B\u4F4D\u79FB\u3001\u4E0D\u9700\u8981\u91CA\u653E\u3002" },
+      { word: "\u6643\u52A8", scope: SPY_WORD_SCOPE.MOTION_SINGLE, blurb: "\u8BC6\u522B\u63A7\u4EF6\u77ED\u65F6\u95F4\u5185\u7684\u9AD8\u9891\u5F80\u590D\u4F4D\u79FB\uFF08\u5B8F\u89C2\u6446\u52A8\u6216\u5FAE\u89C2\u6572\u51FB\u8109\u51B2\uFF09\uFF0C\u4EE5\u6B64\u89E6\u53D1\u6307\u4EE4\u3002" },
       // ── 位移类：多点 ──
-      { word: "\u634F\u5408\u7F29\u653E", blurb: "\u76D1\u6D4B\u53CC\u6307\u95F4\u8DDD\u53D8\u5316\uFF0C\u76F4\u63A5\u6620\u5C04\u5230\u7269\u4EF6\u7684\u7F29\u653E\u6BD4\u4F8B\uFF0C\u4EE5\u51E0\u4F55\u4E2D\u5FC3\u4E3A\u539F\u70B9\u5B9E\u65F6\u54CD\u5E94\u3002" },
-      { word: "\u73AF\u7ED5\u65CB\u8F6C", blurb: "\u76D1\u6D4B\u53CC\u6307\u8FDE\u7EBF\u7684\u89D2\u5EA6\u53D8\u5316\u91CF\uFF0C\u6620\u5C04\u5230\u7269\u4EF6\u65CB\u8F6C\u72B6\u6001\uFF0C\u8FFD\u6C42\u76F4\u89C9\u5316\u7684\u65CB\u8F6C\u64CD\u63A7\u3002" },
-      { word: "\u6574\u4F53\u79FB\u52A8", blurb: '\u591A\u70B9\u4FDD\u6301\u76F8\u5BF9\u4F4D\u7F6E\u4E0D\u53D8\uFF0C\u4EE5\u5E73\u5747\u4F4D\u79FB\u9A71\u52A8\u7269\u4EF6\uFF0C\u7528\u591A\u6307\u5197\u4F59\u533A\u5206"\u64CD\u4F5C\u5185\u5BB9"\u4E0E"\u79FB\u52A8\u89C6\u53E3"\u3002' },
+      { word: "\u634F\u5408\u7F29\u653E", scope: SPY_WORD_SCOPE.MOTION_MULTI, blurb: "\u76D1\u6D4B\u53CC\u6307\u95F4\u8DDD\u53D8\u5316\uFF0C\u76F4\u63A5\u6620\u5C04\u5230\u7269\u4EF6\u7684\u7F29\u653E\u6BD4\u4F8B\uFF0C\u4EE5\u51E0\u4F55\u4E2D\u5FC3\u4E3A\u539F\u70B9\u5B9E\u65F6\u54CD\u5E94\u3002" },
+      { word: "\u73AF\u7ED5\u65CB\u8F6C", scope: SPY_WORD_SCOPE.MOTION_MULTI, blurb: "\u76D1\u6D4B\u53CC\u6307\u8FDE\u7EBF\u7684\u89D2\u5EA6\u53D8\u5316\u91CF\uFF0C\u6620\u5C04\u5230\u7269\u4EF6\u65CB\u8F6C\u72B6\u6001\uFF0C\u8FFD\u6C42\u76F4\u89C9\u5316\u7684\u65CB\u8F6C\u64CD\u63A7\u3002" },
+      { word: "\u6574\u4F53\u79FB\u52A8", scope: SPY_WORD_SCOPE.MOTION_MULTI, blurb: '\u591A\u70B9\u4FDD\u6301\u76F8\u5BF9\u4F4D\u7F6E\u4E0D\u53D8\uFF0C\u4EE5\u5E73\u5747\u4F4D\u79FB\u9A71\u52A8\u7269\u4EF6\uFF0C\u7528\u591A\u6307\u5197\u4F59\u533A\u5206"\u64CD\u4F5C\u5185\u5BB9"\u4E0E"\u79FB\u52A8\u89C6\u53E3"\u3002' },
       // ── 多维协同（手册 3-a…3-i；轻扫切换=3-d，力速调幅≈3-e 速率式滑动，向量菜单=3-h）──
-      { word: "\u9650\u4F4D\u70B9\u51FB", blurb: "\u4E3A\u5355\u51FB\u52A0\u7A7A\u95F4\u7EA6\u675F\uFF1A\u62AC\u8D77\u524D\u82E5\u4F4D\u7F6E\u79FB\u51FA\u76EE\u6807\u8303\u56F4\u5219\u53D6\u6D88\u70B9\u51FB\uFF0C\u63D0\u4F9B\u53CD\u6094\u673A\u4F1A\u3002" },
-      { word: "\u957F\u6309\u62D6\u62FD", blurb: '\u4EE5\u957F\u6309\u65F6\u95F4\u9608\u503C\u4F5C\u4E3A\u8FDB\u5165\u62D6\u62FD\u7684\u95E8\u69DB\uFF0C\u5148"\u6293\u53D6\u786E\u8BA4"\u518D"\u8FDE\u7EED\u4F4D\u79FB"\uFF0C\u9632\u6B62\u8BEF\u89E6\u3002' },
-      { word: "\u53CC\u6309\u62D6\u62FD", blurb: "\u8FDE\u7EED\u4E24\u6B21\u5FEB\u901F\u6309\u538B\u540E\u4E0D\u62AC\u8D77\u5373\u8FDB\u5165\u62D6\u62FD\uFF0C\u6BD4\u957F\u6309\u62D6\u62FD\u66F4\u654F\u6377\uFF0C\u5E38\u7528\u4E8E\u5355\u624B\u7F29\u653E\u573A\u666F\u3002" },
-      { word: "\u8F7B\u626B\u5207\u6362", blurb: "\u4F4D\u79FB\u8FBE\u6807\u4E14\u677E\u624B\u91CA\u653E\u540E\u624D\u5207\u6362\uFF0C\u652F\u6301\u4E2D\u9014\u53CD\u5411\u53D6\u6D88\uFF0C\u5F3A\u8C03\u786E\u8BA4\u4E0E\u5BB9\u9519\u3002" },
-      { word: "\u529B\u901F\u8C03\u5E45", blurb: "\u63A7\u4EF6\u7684\u77AC\u65F6\u529B\u5EA6\u6216\u901F\u5EA6\u51B3\u5B9A\u4F4D\u79FB\u6BD4\u7387\uFF0C\u7528\u529B/\u901F\u8D8A\u5927\u7269\u4EF6\u53D8\u5316\u8D8A\u5FEB\uFF0C\u7ED3\u6784\u4E0E\u57DF\u63A7\u5F0F\u79FB\u52A8\u76F8\u540C\u3002" },
-      { word: "\u57DF\u63A7\u5F0F\u79FB\u52A8", blurb: "\u63A7\u4EF6\u6240\u5728\u7A7A\u95F4\u533A\u57DF\u51B3\u5B9A\u4F4D\u79FB\u6BD4\u7387\uFF0C\u4E0D\u540C\u533A\u57DF\u5BF9\u5E94\u4E0D\u540C\u7CBE\u5EA6\uFF0C\u5B9E\u73B0\u4E00\u6B21\u64CD\u4F5C\u591A\u7EA7\u63A7\u5236\u3002" },
-      { word: "\u5F02\u4F4D\u8FDE\u89E6", blurb: "\u4EE5\u524D\u4E00\u70B9\u4E3A\u951A\uFF0C\u540E\u4E00\u70B9\u7684\u76F8\u5BF9\u65B9\u4F4D/\u8DDD\u79BB\u51B3\u5B9A\u8BED\u4E49\uFF0C\u987A\u5E8F\u4E0E\u7A7A\u95F4\u5171\u540C\u7EA6\u675F\u3002" },
-      { word: "\u5411\u91CF\u83DC\u5355", blurb: "\u5524\u8D77\u540E\u6CBF\u76EE\u6807\u65B9\u5411\u6ED1\u52A8\u5E76\u91CA\u653E\u5373\u89E6\u53D1\uFF0C\u5C06\u83DC\u5355\u5524\u8D77\u3001\u5B9A\u4F4D\u3001\u786E\u8BA4\u538B\u7F29\u4E3A\u4E00\u6B21\u8FDE\u7EED\u4F4D\u79FB\u52A8\u4F5C\u3002" },
-      { word: "\u52A8\u52BF\u70B9\u9009", blurb: "\u6355\u6349\u63A7\u4EF6\u8FD0\u52A8\u7684\u901F\u5EA6/\u52A0\u901F\u5EA6\u9AA4\u53D8\uFF08\u5982\u77AC\u95F4\u51CF\u901F\u505C\u987F\uFF09\u6765\u8BC6\u522B\u9009\u62E9\u610F\u56FE\uFF0C\u65E0\u9700\u7269\u7406\u70B9\u51FB\u3002" },
+      { word: "\u9650\u4F4D\u70B9\u51FB", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u4E3A\u5355\u51FB\u52A0\u7A7A\u95F4\u7EA6\u675F\uFF1A\u62AC\u8D77\u524D\u82E5\u4F4D\u7F6E\u79FB\u51FA\u76EE\u6807\u8303\u56F4\u5219\u53D6\u6D88\u70B9\u51FB\uFF0C\u63D0\u4F9B\u53CD\u6094\u673A\u4F1A\u3002" },
+      { word: "\u957F\u6309\u62D6\u62FD", scope: SPY_WORD_SCOPE.SYNERGY, blurb: '\u4EE5\u957F\u6309\u65F6\u95F4\u9608\u503C\u4F5C\u4E3A\u8FDB\u5165\u62D6\u62FD\u7684\u95E8\u69DB\uFF0C\u5148"\u6293\u53D6\u786E\u8BA4"\u518D"\u8FDE\u7EED\u4F4D\u79FB"\uFF0C\u9632\u6B62\u8BEF\u89E6\u3002' },
+      { word: "\u53CC\u6309\u62D6\u62FD", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u8FDE\u7EED\u4E24\u6B21\u5FEB\u901F\u6309\u538B\u540E\u4E0D\u62AC\u8D77\u5373\u8FDB\u5165\u62D6\u62FD\uFF0C\u6BD4\u957F\u6309\u62D6\u62FD\u66F4\u654F\u6377\uFF0C\u5E38\u7528\u4E8E\u5355\u624B\u7F29\u653E\u573A\u666F\u3002" },
+      { word: "\u8F7B\u626B\u5207\u6362", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u4F4D\u79FB\u8FBE\u6807\u4E14\u677E\u624B\u91CA\u653E\u540E\u624D\u5207\u6362\uFF0C\u652F\u6301\u4E2D\u9014\u53CD\u5411\u53D6\u6D88\uFF0C\u5F3A\u8C03\u786E\u8BA4\u4E0E\u5BB9\u9519\u3002" },
+      { word: "\u529B\u901F\u8C03\u5E45", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u63A7\u4EF6\u7684\u77AC\u65F6\u529B\u5EA6\u6216\u901F\u5EA6\u51B3\u5B9A\u4F4D\u79FB\u6BD4\u7387\uFF0C\u7528\u529B/\u901F\u8D8A\u5927\u7269\u4EF6\u53D8\u5316\u8D8A\u5FEB\uFF0C\u7ED3\u6784\u4E0E\u57DF\u63A7\u5F0F\u79FB\u52A8\u76F8\u540C\u3002" },
+      { word: "\u57DF\u63A7\u5F0F\u79FB\u52A8", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u63A7\u4EF6\u6240\u5728\u7A7A\u95F4\u533A\u57DF\u51B3\u5B9A\u4F4D\u79FB\u6BD4\u7387\uFF0C\u4E0D\u540C\u533A\u57DF\u5BF9\u5E94\u4E0D\u540C\u7CBE\u5EA6\uFF0C\u5B9E\u73B0\u4E00\u6B21\u64CD\u4F5C\u591A\u7EA7\u63A7\u5236\u3002" },
+      { word: "\u5F02\u4F4D\u8FDE\u89E6", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u4EE5\u524D\u4E00\u70B9\u4E3A\u951A\uFF0C\u540E\u4E00\u70B9\u7684\u76F8\u5BF9\u65B9\u4F4D/\u8DDD\u79BB\u51B3\u5B9A\u8BED\u4E49\uFF0C\u987A\u5E8F\u4E0E\u7A7A\u95F4\u5171\u540C\u7EA6\u675F\u3002" },
+      { word: "\u5411\u91CF\u83DC\u5355", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u5524\u8D77\u540E\u6CBF\u76EE\u6807\u65B9\u5411\u6ED1\u52A8\u5E76\u91CA\u653E\u5373\u89E6\u53D1\uFF0C\u5C06\u83DC\u5355\u5524\u8D77\u3001\u5B9A\u4F4D\u3001\u786E\u8BA4\u538B\u7F29\u4E3A\u4E00\u6B21\u8FDE\u7EED\u4F4D\u79FB\u52A8\u4F5C\u3002" },
+      { word: "\u52A8\u52BF\u70B9\u9009", scope: SPY_WORD_SCOPE.SYNERGY, blurb: "\u6355\u6349\u63A7\u4EF6\u8FD0\u52A8\u7684\u901F\u5EA6/\u52A0\u901F\u5EA6\u9AA4\u53D8\uFF08\u5982\u77AC\u95F4\u51CF\u901F\u505C\u987F\uFF09\u6765\u8BC6\u522B\u9009\u62E9\u610F\u56FE\uFF0C\u65E0\u9700\u7269\u7406\u70B9\u51FB\u3002" },
       // ── 冲突调和：位移类 ──
-      { word: "\u8FB9\u7F18\u6ED1\u5165", blurb: "\u4EE5\u6ED1\u52A8\u8D77\u59CB\u4F4D\u7F6E\u662F\u5426\u5728\u8FB9\u7F18\u533A\u4E3A\u7EA6\u675F\uFF0C\u5C06\u76F8\u540C\u65B9\u5411\u7684\u591A\u4E2A\u62D6\u62FD\u529F\u80FD\u6620\u5C04\u5230\u4E0D\u540C\u7A7A\u95F4\u533A\u57DF\u3002" },
-      { word: "\u6ED1\u5165\u505C\u7559", blurb: "\u5728\u540C\u4E00\u8FB9\u7F18\u53E0\u52A0\u65F6\u95F4\u7EF4\u5EA6\uFF1A\u6ED1\u5165\u540E\u7ACB\u5373\u62AC\u8D77\u89E6\u53D1\u57FA\u7840\u529F\u80FD\uFF0C\u6ED1\u5165\u540E\u505C\u7559\u8D85\u65F6\u89E6\u53D1\u6B21\u7EA7\u529F\u80FD\u3002" },
-      { word: "\u65B9\u5411\u89E3\u8026", blurb: "\u4EE5\u62D6\u62FD\u89D2\u5EA6\u4E3A\u7EA6\u675F\uFF0C\u5C06\u659C\u5411\u4F4D\u79FB\u5F3A\u5236\u5F52\u5165\u5355\u4E00\u65B9\u5411\u529F\u80FD\uFF0C\u89E3\u51B3\u4EA4\u53C9\u62D6\u62FD\u7684\u51B2\u7A81\u3002" },
-      { word: "\u8F7B\u62E8", blurb: "\u8C03\u548C\u4E00\u6B21\u6027\u4E0E\u6301\u7EED\u6027\u6ED1\u52A8\uFF1A\u65F6\u95F4\u5185\u5FEB\u901F\u5B8C\u6210\u5219\u5224\u4E00\u6B21\u6027\u8F7B\u626B\uFF0C\u8D85\u65F6\u6309\u4F4F\u5219\u8F6C\u4E3A\u6301\u7EED\u6ED1\u52A8\u3002" },
-      { word: "\u70B9\u62D6\u4E92\u65A5", blurb: "\u4E3A\u5355\u51FB\u8BBE\u7A7A\u95F4\u5BB9\u5DEE\uFF1A\u4F4D\u79FB\u8D85\u51FA\u5FAE\u5C0F\u8303\u56F4\u540E\u7ACB\u5373\u5207\u6362\u4E3A\u62D6\u62FD\u903B\u8F91\uFF0C\u6D88\u9664\u70B9\u51FB\u4E0E\u62D6\u62FD\u7684\u6B67\u4E49\u3002" },
-      { word: "\u634F\u5408\u89E3\u8026", blurb: '\u5206\u79BB\u53CC\u6307\u624B\u52BF\u4E2D"\u8DDD\u79BB"\u4E0E"\u89D2\u5EA6"\u4E24\u4E2A\u7EF4\u5EA6\uFF0C\u5148\u8D85\u9608\u503C\u7684\u7EF4\u5EA6\u6FC0\u6D3B\u5BF9\u5E94\u529F\u80FD\uFF0C\u9632\u6B62\u8BEF\u89E6\u53E6\u4E00\u7EF4\u5EA6\u3002' }
+      { word: "\u8FB9\u7F18\u6ED1\u5165", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u4EE5\u6ED1\u52A8\u8D77\u59CB\u4F4D\u7F6E\u662F\u5426\u5728\u8FB9\u7F18\u533A\u4E3A\u7EA6\u675F\uFF0C\u5C06\u76F8\u540C\u65B9\u5411\u7684\u591A\u4E2A\u62D6\u62FD\u529F\u80FD\u6620\u5C04\u5230\u4E0D\u540C\u7A7A\u95F4\u533A\u57DF\u3002" },
+      { word: "\u6ED1\u5165\u505C\u7559", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u5728\u540C\u4E00\u8FB9\u7F18\u53E0\u52A0\u65F6\u95F4\u7EF4\u5EA6\uFF1A\u6ED1\u5165\u540E\u7ACB\u5373\u62AC\u8D77\u89E6\u53D1\u57FA\u7840\u529F\u80FD\uFF0C\u6ED1\u5165\u540E\u505C\u7559\u8D85\u65F6\u89E6\u53D1\u6B21\u7EA7\u529F\u80FD\u3002" },
+      { word: "\u65B9\u5411\u89E3\u8026", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u4EE5\u62D6\u62FD\u89D2\u5EA6\u4E3A\u7EA6\u675F\uFF0C\u5C06\u659C\u5411\u4F4D\u79FB\u5F3A\u5236\u5F52\u5165\u5355\u4E00\u65B9\u5411\u529F\u80FD\uFF0C\u89E3\u51B3\u4EA4\u53C9\u62D6\u62FD\u7684\u51B2\u7A81\u3002" },
+      { word: "\u8F7B\u62E8", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u8C03\u548C\u4E00\u6B21\u6027\u4E0E\u6301\u7EED\u6027\u6ED1\u52A8\uFF1A\u65F6\u95F4\u5185\u5FEB\u901F\u5B8C\u6210\u5219\u5224\u4E00\u6B21\u6027\u8F7B\u626B\uFF0C\u8D85\u65F6\u6309\u4F4F\u5219\u8F6C\u4E3A\u6301\u7EED\u6ED1\u52A8\u3002" },
+      { word: "\u70B9\u62D6\u4E92\u65A5", scope: SPY_WORD_SCOPE.CONFLICT, blurb: "\u4E3A\u5355\u51FB\u8BBE\u7A7A\u95F4\u5BB9\u5DEE\uFF1A\u4F4D\u79FB\u8D85\u51FA\u5FAE\u5C0F\u8303\u56F4\u540E\u7ACB\u5373\u5207\u6362\u4E3A\u62D6\u62FD\u903B\u8F91\uFF0C\u6D88\u9664\u70B9\u51FB\u4E0E\u62D6\u62FD\u7684\u6B67\u4E49\u3002" },
+      { word: "\u634F\u5408\u89E3\u8026", scope: SPY_WORD_SCOPE.CONFLICT, blurb: '\u5206\u79BB\u53CC\u6307\u624B\u52BF\u4E2D"\u8DDD\u79BB"\u4E0E"\u89D2\u5EA6"\u4E24\u4E2A\u7EF4\u5EA6\uFF0C\u5148\u8D85\u9608\u503C\u7684\u7EF4\u5EA6\u6FC0\u6D3B\u5BF9\u5E94\u529F\u80FD\uFF0C\u9632\u6B62\u8BEF\u89E6\u53E6\u4E00\u7EF4\u5EA6\u3002' }
     ];
     var PAIR_GROUPS = [
       // 已有对比组
@@ -2007,22 +2024,33 @@ var require_spyWordPairs = __commonJS({
       if (!left || !right) return "";
       return [left, right].sort().join("|");
     }
-    function pickContrastPair(random, excludeKeys) {
+    function normalizeSelectedScopes(scopes) {
+      if (!Array.isArray(scopes) || !scopes.length) return SPY_WORD_SCOPES.slice();
+      const selected = new Set(scopes.filter((scope) => SPY_WORD_SCOPES.includes(scope)));
+      return SPY_WORD_SCOPES.filter((scope) => selected.has(scope));
+    }
+    function entriesInScopes(selectedScopes) {
+      const allowed = new Set(normalizeSelectedScopes(selectedScopes));
+      return WORD_ENTRIES.filter((entry) => allowed.has(entry.scope));
+    }
+    function pickContrastPair(random, excludeKeys, selectedScopes) {
       const blocked = excludeKeys instanceof Set ? excludeKeys : new Set(excludeKeys || []);
-      const pool = blocked.size ? SPY_WORD_PAIRS.filter((pair2) => !blocked.has(pairIdentityKey(pair2.wordA, pair2.wordB))) : SPY_WORD_PAIRS;
+      const allowedWords = new Set(entriesInScopes(selectedScopes).map((entry) => entry.word));
+      const pool = SPY_WORD_PAIRS.filter((pair2) => allowedWords.has(pair2.wordA) && allowedWords.has(pair2.wordB) && !blocked.has(pairIdentityKey(pair2.wordA, pair2.wordB)));
       if (!pool.length) return null;
       const pair = pool[Math.floor(random() * pool.length)];
       return assignRoles(pair.wordA, pair.blurbA, pair.wordB, pair.blurbB, pair.id, random);
     }
-    function pickFreePair(random, excludeKeys) {
-      if (WORD_ENTRIES.length < 2) return null;
+    function pickFreePair(random, excludeKeys, selectedScopes) {
+      const entries = entriesInScopes(selectedScopes);
+      if (entries.length < 2) return null;
       const blocked = excludeKeys instanceof Set ? excludeKeys : new Set(excludeKeys || []);
       for (let attempt = 0; attempt < PICK_ATTEMPTS; attempt += 1) {
-        const i = Math.floor(random() * WORD_ENTRIES.length);
-        let j = Math.floor(random() * (WORD_ENTRIES.length - 1));
+        const i = Math.floor(random() * entries.length);
+        let j = Math.floor(random() * (entries.length - 1));
         if (j >= i) j += 1;
-        const a = WORD_ENTRIES[i];
-        const b = WORD_ENTRIES[j];
+        const a = entries[i];
+        const b = entries[j];
         const key = pairIdentityKey(a.word, b.word);
         if (blocked.has(key)) continue;
         return assignRoles(a.word, a.blurb, b.word, b.blurb, `random-${a.word}-${b.word}`, random);
@@ -2031,12 +2059,13 @@ var require_spyWordPairs = __commonJS({
     }
     function pickRandomWordPair(random = Math.random, options) {
       const excludeKeys = new Set(options && options.excludeKeys || []);
-      const preferContrast = () => pickContrastPair(random, excludeKeys) || pickFreePair(random, excludeKeys);
-      const preferFree = () => pickFreePair(random, excludeKeys) || pickContrastPair(random, excludeKeys);
+      const selectedScopes = normalizeSelectedScopes(options && options.selectedScopes);
+      const preferContrast = () => pickContrastPair(random, excludeKeys, selectedScopes) || pickFreePair(random, excludeKeys, selectedScopes);
+      const preferFree = () => pickFreePair(random, excludeKeys, selectedScopes) || pickContrastPair(random, excludeKeys, selectedScopes);
       let words = random() < CONTRAST_PICK_RATE ? preferContrast() : preferFree();
       if (words) return words;
       if (excludeKeys.size) {
-        return pickRandomWordPair(random, { excludeKeys: [] });
+        return pickRandomWordPair(random, { excludeKeys: [], selectedScopes });
       }
       return null;
     }
@@ -2046,6 +2075,7 @@ var require_spyWordPairs = __commonJS({
       RECENT_PAIR_COOLDOWN,
       pickRandomWordPair,
       pairIdentityKey,
+      normalizeSelectedScopes,
       WORD_ENTRIES
     };
   }
@@ -2059,6 +2089,7 @@ var require_spy = __commonJS({
     var {
       pickRandomWordPair,
       pairIdentityKey,
+      normalizeSelectedScopes,
       RECENT_PAIR_COOLDOWN
     } = require_spyWordPairs();
     var {
@@ -2136,9 +2167,9 @@ var require_spy = __commonJS({
       const next = [key].concat(listRecentSpyPairKeys(room).filter((item) => item !== key));
       room.spyRecentPairKeys = next.slice(0, RECENT_PAIR_COOLDOWN);
     }
-    function pickWords(aggregate, deps) {
+    function pickWords(aggregate, deps, selectedScopes) {
       const excludeKeys = listRecentSpyPairKeys(aggregate && aggregate.room);
-      const options = { excludeKeys };
+      const options = { excludeKeys, selectedScopes };
       if (deps && typeof deps.wordPairPicker === "function") {
         return deps.wordPairPicker(randomOf(deps), options);
       }
@@ -2231,10 +2262,12 @@ var require_spy = __commonJS({
         tieBreak: spy.tieBreak
       })];
     }
-    function startGame(aggregate, deps, restarted) {
+    function startGame(aggregate, command, deps, restarted) {
       const session = aggregate.currentSession;
       const facts = ensureFacts(aggregate);
-      const previousGameId = restarted && session.modeState.spy && session.modeState.spy.gameId;
+      const previousSpy = restarted && session.modeState.spy;
+      const previousGameId = previousSpy && previousSpy.gameId;
+      const selectedScopes = normalizeSelectedScopes(restarted ? previousSpy && previousSpy.wordScopes : command.payload.wordScopes);
       const deletedFacts = [];
       if (previousGameId) {
         Object.entries(facts.secrets).forEach(([key, row]) => {
@@ -2245,7 +2278,7 @@ var require_spy = __commonJS({
       }
       const participants = activeParticipantsBySeat(aggregate);
       if (participants.length < 3) return fail(ERR.NOT_ENOUGH_PLAYERS, "Spy \u81F3\u5C11\u9700\u8981 3 \u4EBA");
-      const words = pickWords(aggregate, deps);
+      const words = pickWords(aggregate, deps, selectedScopes);
       if (!words) return fail(ERR.NO_WORD_PAIR);
       rememberSpyWordPair(aggregate.room, words);
       const random = randomOf(deps);
@@ -2277,6 +2310,7 @@ var require_spy = __commonJS({
         gameId,
         roundNo: 1,
         wordPairId: words.id || null,
+        wordScopes: selectedScopes,
         players,
         speakOrder: [],
         currentSpeakerIndex: 0,
@@ -2378,7 +2412,7 @@ var require_spy = __commonJS({
         if (!host.ok) return host;
         const check = assertSession(aggregate, command.context, { mode: MODE.SPY, steps: [WORKFLOW_STEP.SPY_INTRO] });
         if (!check.ok) return check;
-        return startGame(aggregate, deps, false);
+        return startGame(aggregate, command, deps, false);
       }
       const actor = assertParticipant(aggregate, actorUserId);
       if (!actor.ok) return actor;
@@ -2535,7 +2569,7 @@ var require_spy = __commonJS({
         if (!host.ok) return host;
         const check = assertSpy(aggregate, command.context, [WORKFLOW_STEP.SPY_SETTLED]);
         if (!check.ok) return check;
-        return startGame(aggregate, deps, true);
+        return startGame(aggregate, command, deps, true);
       }
       if (command.type === COMMAND_TYPES.COMPLETE_SPY_SESSION) {
         const host = assertHost(aggregate, actorUserId);

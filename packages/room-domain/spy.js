@@ -4,6 +4,7 @@ const { COMMAND_TYPES, SPY_VOTE_DURATION_MS } = require('@cardboard/room-contrac
 const {
   pickRandomWordPair,
   pairIdentityKey,
+  normalizeSelectedScopes,
   RECENT_PAIR_COOLDOWN
 } = require('./spyWordPairs');
 const {
@@ -58,9 +59,9 @@ function rememberSpyWordPair(room, words) {
   room.spyRecentPairKeys = next.slice(0, RECENT_PAIR_COOLDOWN);
 }
 
-function pickWords(aggregate, deps) {
+function pickWords(aggregate, deps, selectedScopes) {
   const excludeKeys = listRecentSpyPairKeys(aggregate && aggregate.room);
-  const options = { excludeKeys };
+  const options = { excludeKeys, selectedScopes };
   if (deps && typeof deps.wordPairPicker === 'function') {
     return deps.wordPairPicker(randomOf(deps), options);
   }
@@ -154,9 +155,13 @@ function openVote(aggregate, deps) {
     tieBreak: spy.tieBreak
   })];
 }
-function startGame(aggregate, deps, restarted) {
+function startGame(aggregate, command, deps, restarted) {
   const session = aggregate.currentSession; const facts = ensureFacts(aggregate);
-  const previousGameId = restarted && session.modeState.spy && session.modeState.spy.gameId;
+  const previousSpy = restarted && session.modeState.spy;
+  const previousGameId = previousSpy && previousSpy.gameId;
+  const selectedScopes = normalizeSelectedScopes(restarted
+    ? previousSpy && previousSpy.wordScopes
+    : command.payload.wordScopes);
   const deletedFacts = [];
   if (previousGameId) {
     Object.entries(facts.secrets).forEach(([key, row]) => {
@@ -167,7 +172,7 @@ function startGame(aggregate, deps, restarted) {
   }
   const participants = activeParticipantsBySeat(aggregate);
   if (participants.length < 3) return fail(ERR.NOT_ENOUGH_PLAYERS, 'Spy 至少需要 3 人');
-  const words = pickWords(aggregate, deps); if (!words) return fail(ERR.NO_WORD_PAIR);
+  const words = pickWords(aggregate, deps, selectedScopes); if (!words) return fail(ERR.NO_WORD_PAIR);
   rememberSpyWordPair(aggregate.room, words);
   const random = randomOf(deps); const shuffled = shuffle(participants, random); const spyMemberId = shuffled[0].memberId;
   const gameId = idOf(deps, 'spy');
@@ -179,7 +184,8 @@ function startGame(aggregate, deps, restarted) {
       role: isSpy ? 'spy' : 'civilian', word: isSpy ? words.spyWord : words.civilianWord,
       blurb: isSpy ? words.spyBlurb : words.civilianBlurb, createdAt: nowOf(deps) };
   });
-  session.modeState.spy = { gameId, roundNo: 1, wordPairId: words.id || null, players, speakOrder: [],
+  session.modeState.spy = { gameId, roundNo: 1, wordPairId: words.id || null,
+    wordScopes: selectedScopes, players, speakOrder: [],
     currentSpeakerIndex: 0, speakerTurnId: null, voteProgress: null, voteStartedAt: null, tieBreak: false,
     questionRound: false, questionRoundUsed: false,
     lastResult: null, winnerSide: null, reveal: [] };
@@ -258,7 +264,7 @@ function reduceSpyCommand(aggregate, command, actorUserId, deps) {
     const host = assertHost(aggregate, actorUserId); if (!host.ok) return host;
     const check = assertSession(aggregate, command.context, { mode: MODE.SPY, steps: [WORKFLOW_STEP.SPY_INTRO] });
     if (!check.ok) return check;
-    return startGame(aggregate, deps, false);
+    return startGame(aggregate, command, deps, false);
   }
   const actor = assertParticipant(aggregate, actorUserId); if (!actor.ok) return actor;
 
@@ -402,7 +408,7 @@ function reduceSpyCommand(aggregate, command, actorUserId, deps) {
   if (command.type === COMMAND_TYPES.RESTART_SPY_GAME) {
     const host = assertHost(aggregate, actorUserId); if (!host.ok) return host;
     const check = assertSpy(aggregate, command.context, [WORKFLOW_STEP.SPY_SETTLED]); if (!check.ok) return check;
-    return startGame(aggregate, deps, true);
+    return startGame(aggregate, command, deps, true);
   }
 
   if (command.type === COMMAND_TYPES.COMPLETE_SPY_SESSION) {

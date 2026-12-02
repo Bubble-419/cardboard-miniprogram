@@ -271,6 +271,7 @@ result.ideaCount
 ```text
 modeState.spy
 ├── gameId / roundNo
+├── wordPairId / wordScopes[]
 ├── players[]
 ├── speakOrder / currentSpeakerIndex / speakerTurnId
 ├── voteProgress / voteStartedAt
@@ -282,7 +283,8 @@ facts.secrets[gameId:memberId]
 facts.votes[voteSessionId:memberId]
 ```
 
-密牌只存在权威 Facts 和对应成员的 Actor View。`reveal` 在产生 `winnerSide` 后进入公共模式状态，并保留到返回大厅；结算页据此展示每名玩家的词语与身份对照。
+密牌只存在权威 Facts 和对应成员的 Actor View。`wordScopes` 是 Host 首局提交的服务端抽词约束，供同一 Session 的 `RESTART_SPY_GAME` 沿用，不投影到 Member View。
+`reveal` 在产生 `winnerSide` 后进入公共模式状态，并保留到返回大厅；结算页据此展示每名玩家的词语与身份对照。
 
 ### 设计问题事实与投影
 

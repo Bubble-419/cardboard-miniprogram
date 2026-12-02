@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createHarness } = require('../helpers/room-v3');
+const { SPY_WORD_SCOPE } = require('@cardboard/room-contracts');
 const { reduceCommand } = require('@cardboard/room-domain');
 const { applyProjectedEvent } = require('@cardboard/room-projection');
 const { projectPageSnapshot } = require('../../modules/room-session/page-model');
@@ -509,10 +510,12 @@ test('Spy 连续至少5局内同一词对不再一同出现', async () => {
   ];
   const pairKey = (pair) => [pair.civilianWord, pair.spyWord].sort().join('|');
   const seenExcludeSizes = [];
+  const seenSelectedScopes = [];
   const h = createHarness({
     wordPairPicker: (_random, options) => {
       const exclude = new Set((options && options.excludeKeys) || []);
       seenExcludeSizes.push(exclude.size);
+      seenSelectedScopes.push((options && options.selectedScopes || []).slice());
       const next = pool.find((pair) => !exclude.has(pairKey(pair)));
       assert.ok(next, '排除近5局后仍应抽到新词对');
       return { ...next };
@@ -526,7 +529,10 @@ test('Spy 连续至少5局内同一词对不再一同出现', async () => {
   for (let i = 0; i < 6; i += 1) {
     const prevGameId = snapshot.view.session.publicModeState && snapshot.view.session.publicModeState.gameId;
     const started = await h.command('host', i === 0 ? 'START_SPY_GAME' : 'RESTART_SPY_GAME', {
-      context: i === 0 ? { sessionId } : { sessionId, gameId: prevGameId }
+      context: i === 0 ? { sessionId } : { sessionId, gameId: prevGameId },
+      payload: i === 0 ? {
+        wordScopes: [SPY_WORD_SCOPE.CLICK_SINGLE, SPY_WORD_SCOPE.SYNERGY]
+      } : {}
     });
     assert.equal(started.ok, true);
     snapshot = await h.snapshot('host');
@@ -559,6 +565,10 @@ test('Spy 连续至少5局内同一词对不再一同出现', async () => {
     assert.equal(snapshot.view.session.workflow.step, 'SPY_SETTLED');
   }
   assert.deepEqual(seenExcludeSizes, [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(seenSelectedScopes, Array.from({ length: 6 }, () => [
+    SPY_WORD_SCOPE.CLICK_SINGLE,
+    SPY_WORD_SCOPE.SYNERGY
+  ]), '重开同一场次时应沿用首局的词库范围');
   for (let i = 0; i < keys.length; i += 1) {
     for (let j = Math.max(0, i - 5); j < i; j += 1) {
       assert.notEqual(keys[i], keys[j], `第${i + 1}局与第${j + 1}局不应重复同一词对`);

@@ -16,6 +16,13 @@ const {
 } = require('../../utils/spyMode');
 const { getLibraryGroupCount } = require('../../utils/spyWordCardAssets');
 const { SPY_PHASE } = require('../../utils/spyGameState');
+const {
+  createSpyWordScopeGroups,
+  selectedSpyWordScopes,
+  selectedSpyWordCount,
+  toggleSpyWordCategory,
+  toggleSpyWordScope
+} = require('../../utils/spyWordScopes');
 const { executeProjectedBack } = require('../../../modules/room-session/index');
 const {
   runPageInteraction,
@@ -58,6 +65,8 @@ Page(withRoomLocalScreens(withPageInteractionLock({
     starting: false,
     showLibraryEntry: true,
     libraryGroupCount: 0,
+    wordScopeGroups: createSpyWordScopeGroups(),
+    selectedWordCount: 36,
     rulesExpanded: false,
     rulesNeedScroll: false
   },
@@ -187,6 +196,29 @@ Page(withRoomLocalScreens(withPageInteractionLock({
     });
   },
 
+  updateWordScopeGroups(result) {
+    if (!result || result.ok !== true) {
+      wx.showToast({ title: '至少保留一个词库范围', icon: 'none' });
+      return;
+    }
+    this.setData({
+      wordScopeGroups: result.groups,
+      selectedWordCount: selectedSpyWordCount(result.groups)
+    });
+  },
+
+  onToggleWordCategory(event) {
+    if (!this.data.isHost || this.data.starting) return;
+    const categoryId = event && event.currentTarget && event.currentTarget.dataset.categoryId;
+    this.updateWordScopeGroups(toggleSpyWordCategory(this.data.wordScopeGroups, categoryId));
+  },
+
+  onToggleWordScope(event) {
+    if (!this.data.isHost || this.data.starting) return;
+    const scopeId = event && event.currentTarget && event.currentTarget.dataset.scopeId;
+    this.updateWordScopeGroups(toggleSpyWordScope(this.data.wordScopeGroups, scopeId));
+  },
+
   scheduleRulesScrollMeasure() {
     if (this._rulesMeasureTimer) {
       clearTimeout(this._rulesMeasureTimer);
@@ -230,7 +262,8 @@ Page(withRoomLocalScreens(withPageInteractionLock({
     try {
       const result = await callSpyAction('startAssign', {
         roomId: this.data.roomId,
-        context: this._spyCommandContext
+        context: this._spyCommandContext,
+        wordScopes: selectedSpyWordScopes(this.data.wordScopeGroups)
       });
       if (result.ok !== true) {
         wx.showToast({ title: result.errMsg || '开始失败', icon: 'none' });
@@ -264,4 +297,7 @@ Page(withRoomLocalScreens(withPageInteractionLock({
       await goRoomPage(this.data.roomId);
     }, { loadingText: '正在返回房间…' });
   }
-}, ['onOpenLibrary', 'onToggleRules', 'onStartGame', 'handleGoBack', 'handleGoRoom']), ROOM_LOCAL_SCREENS));
+}, [
+  'onOpenLibrary', 'onToggleRules', 'onToggleWordCategory', 'onToggleWordScope',
+  'onStartGame', 'handleGoBack', 'handleGoRoom'
+]), ROOM_LOCAL_SCREENS));

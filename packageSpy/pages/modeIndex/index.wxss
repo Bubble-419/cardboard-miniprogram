@@ -51,6 +51,120 @@
   margin-top: 12rpx;
 }
 
+.section-word-scope {
+  margin: 0 40rpx 16rpx;
+  padding: 18rpx 22rpx 20rpx;
+  flex-shrink: 0;
+}
+
+.word-scope-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 14rpx;
+}
+
+.word-scope-heading > view {
+  min-width: 0;
+}
+
+.word-scope-heading .section-title {
+  display: block;
+  margin-bottom: 3rpx;
+}
+
+.word-scope-note {
+  display: block;
+  font-size: 19rpx;
+  line-height: 1.35;
+  color: #94a3b8;
+}
+
+.word-scope-count {
+  flex-shrink: 0;
+  padding: 6rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(94, 193, 89, 0.12);
+  color: #2f9a2a;
+  font-size: 20rpx;
+  font-weight: 600;
+}
+
+.word-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10rpx;
+}
+
+.word-scope-group {
+  min-width: 0;
+  padding: 10rpx 12rpx;
+  border: 2rpx solid #e2e8f0;
+  border-radius: 16rpx;
+  background: #f8fafc;
+  box-sizing: border-box;
+}
+
+.word-scope-group-selected {
+  border-color: rgba(94, 193, 89, 0.45);
+  background: rgba(94, 193, 89, 0.07);
+}
+
+.word-scope-main {
+  display: flex;
+  align-items: center;
+  min-height: 34rpx;
+}
+
+.word-scope-check {
+  width: 28rpx;
+  height: 28rpx;
+  margin-right: 9rpx;
+  border: 2rpx solid #cbd5e1;
+  border-radius: 8rpx;
+  background: #ffffff;
+  color: #ffffff;
+  font-size: 20rpx;
+  line-height: 28rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.word-scope-group-selected .word-scope-check {
+  border-color: #5ec159;
+  background: #5ec159;
+}
+
+.word-scope-title {
+  min-width: 0;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #334155;
+}
+
+.word-scope-subs {
+  display: flex;
+  gap: 8rpx;
+  margin-top: 8rpx;
+}
+
+.word-scope-sub {
+  flex: 1;
+  padding: 5rpx 8rpx;
+  border-radius: 999rpx;
+  background: #e2e8f0;
+  color: #64748b;
+  font-size: 20rpx;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.word-scope-sub-selected {
+  background: #5ec159;
+  color: #ffffff;
+}
+
 .body-spacer {
   flex: 1;
   min-height: 16rpx;

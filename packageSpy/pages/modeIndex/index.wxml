@@ -10,7 +10,7 @@
       <view class="title-block">
         <text class="page-title">谁是卧底</text>
         <text class="page-subtitle">{{statusText}}</text>
-        <text class="page-intro">相近词伪装身份，口头描述找卧底。开始前可自由翻阅牌库。</text>
+        <text class="page-intro">交互词伪装身份，口头描述找卧底。开始前可自由翻阅牌库。</text>
       </view>
     </view>
 
@@ -28,6 +28,43 @@
       </view>
       <view class="hint-text players-hint">{{spyCountHint}}</view>
       <view class="warn-text" wx:if="{{playerCount < minPlayers}}">至少需要 {{minPlayers}} 名玩家才能开始</view>
+    </view>
+
+    <view class="section section-word-scope" wx:if="{{isHost}}">
+      <view class="word-scope-heading">
+        <view>
+          <text class="section-title">词库范围</text>
+          <text class="word-scope-note">预设词对与随机词对都只使用已选范围</text>
+        </view>
+        <text class="word-scope-count">已选 {{selectedWordCount}} 词</text>
+      </view>
+      <view class="word-scope-grid">
+        <view
+          wx:for="{{wordScopeGroups}}"
+          wx:key="id"
+          wx:for-item="group"
+          class="word-scope-group {{group.selected ? 'word-scope-group-selected' : ''}}"
+        >
+          <view
+            class="word-scope-main"
+            data-category-id="{{group.id}}"
+            bindtap="onToggleWordCategory"
+          >
+            <view class="word-scope-check">{{group.fullySelected ? '✓' : (group.selected ? '−' : '')}}</view>
+            <text class="word-scope-title">{{group.title}}</text>
+          </view>
+          <view class="word-scope-subs" wx:if="{{group.hasSubcategories}}">
+            <view
+              wx:for="{{group.scopes}}"
+              wx:key="id"
+              wx:for-item="scope"
+              class="word-scope-sub {{scope.selected ? 'word-scope-sub-selected' : ''}}"
+              data-scope-id="{{scope.id}}"
+              bindtap="onToggleWordScope"
+            >{{scope.label}}</view>
+          </view>
+        </view>
+      </view>
     </view>
 
     <!-- 固定在当前玩家下方：展开规则时向下展开，按钮位置不跳动 -->
@@ -82,7 +119,7 @@
       <view id="rulesContent" class="rules-content">
         <view class="section-title">玩法说明</view>
         <view class="rules-list">
-          <view class="rules-item">1. 系统为每位玩家随机分配词语，多数人词相同，卧底词相近但不同。</view>
+          <view class="rules-item">1. 系统从房主勾选的词库范围分配两个不同词语，多数人词相同，卧底获得另一个词。</view>
           <view class="rules-item">2. 每人只能看到自己的词语，按顺序口头描述。<text class="rules-emphasis">不能撒谎</text>，也不要直接念出词名。</view>
           <view class="rules-item">3. 发言阶段可翻看自己的词语卡；全员完成发言后系统自动进入投票。</view>
           <view class="rules-item">4. 若信息不足，房主可在投票页开启一轮提问，每人最多提出一个问题。</view>

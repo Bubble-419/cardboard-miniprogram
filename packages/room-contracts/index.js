@@ -13,6 +13,15 @@ const MAX_SESSION_DOCUMENT_BYTES = 6 * 1024 * 1024;
 // 为 Cloud Function 响应封装、瞬时态和 JSON 元数据预留空间，事件批次控制在 512 KiB 内。
 const MAX_SYNC_RESPONSE_BYTES = 512 * 1024;
 const SPY_VOTE_DURATION_MS = 2 * 60 * 1000;
+const SPY_WORD_SCOPE = Object.freeze({
+  CLICK_SINGLE: 'CLICK_SINGLE',
+  CLICK_MULTI: 'CLICK_MULTI',
+  MOTION_SINGLE: 'MOTION_SINGLE',
+  MOTION_MULTI: 'MOTION_MULTI',
+  SYNERGY: 'SYNERGY',
+  CONFLICT: 'CONFLICT'
+});
+const SPY_WORD_SCOPES = Object.freeze(Object.values(SPY_WORD_SCOPE));
 
 const LIFECYCLE = Object.freeze({ OPEN: 'OPEN', DISSOLVED: 'DISSOLVED' });
 const SESSION_STATUS = Object.freeze({
@@ -232,7 +241,7 @@ const COMMAND_PAYLOAD_KEYS = Object.freeze({
   REOPEN_HALLI_IDEA: [],
   SUBMIT_HALLI_IDEA: ['text'],
   COMPLETE_HALLI_SESSION: [],
-  START_SPY_GAME: [],
+  START_SPY_GAME: ['wordScopes'],
   ADVANCE_SPY_SPEAKER: [],
   OPEN_SPY_VOTE: [],
   START_SPY_QUESTION_ROUND: [],
@@ -408,6 +417,15 @@ function validatePayload(type, payload) {
   }
   if (type === COMMAND_TYPES.SUBMIT_SPY_VOTE && payload.abstain !== true && !isNonEmptyString(payload.targetMemberId)) {
     return fail(ERR.INVALID_ARGUMENT, '请选择投票目标或弃票');
+  }
+  if (type === COMMAND_TYPES.START_SPY_GAME && payload.wordScopes != null) {
+    if (!Array.isArray(payload.wordScopes)
+      || payload.wordScopes.length < 1
+      || payload.wordScopes.length > SPY_WORD_SCOPES.length
+      || payload.wordScopes.some((scope) => !SPY_WORD_SCOPES.includes(scope))
+      || new Set(payload.wordScopes).size !== payload.wordScopes.length) {
+      return fail(ERR.INVALID_ARGUMENT, 'wordScopes 必须是非空、不重复的 Spy 词库范围数组');
+    }
   }
   if (type === COMMAND_TYPES.SUBMIT_SPY_VOTE && payload.abstain === true && payload.targetMemberId != null) {
     return fail(ERR.INVALID_ARGUMENT, '弃票时不能同时指定投票目标');
@@ -673,7 +691,7 @@ module.exports = { PROTOCOL_VERSION, SCHEMA_VERSION, VIEW_SCHEMA_VERSION, EVENT_
   MAX_INCREMENTAL_SYNC_EVENTS, MAX_SEATS,
   MAX_SESSION_MESSAGES, MAX_SESSION_ARTIFACTS, MAX_PARTNER_TURNS, MAX_SESSION_DOCUMENT_BYTES,
   MAX_SYNC_RESPONSE_BYTES,
-  SPY_VOTE_DURATION_MS,
+  SPY_VOTE_DURATION_MS, SPY_WORD_SCOPE, SPY_WORD_SCOPES,
   LIFECYCLE, SESSION_STATUS, MODE, WORKFLOW_STEP, WORKFLOW_GROUPS, COMMAND_TYPES, EVENT_TYPES,
   SIGNAL_TYPES, SIGNAL_TTL_MS, DESIGN_PROBLEM_NUDGE_COOLDOWN_MS,
   ERR, ERR_MSG, COMMAND_CONTEXT,
