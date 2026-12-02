@@ -607,6 +607,8 @@ Event 或 Snapshot 刷新不覆盖草稿、不重设选区。刷新比较完整�
 
 当前可抽取词对、牌库分类与释义见[谁是卧底词组清单](SPY_WORD_LIST.md)。开局抽词约 80% 走对比组词对，约 20% 从全部词条中任选两个不同词，再随机分配平民/卧底词。
 
+同一房间内，已抽中的词对（忽略平民/卧底角色互换）记入 Room 级 `spyRecentPairKeys`；后续 **5 局**内不会再抽到同一对词语。冷却队列只保留最近 5 个键；若可选对耗尽则降级为不排除，保证仍能开局。`START_SPY_GAME` 与 `RESTART_SPY_GAME` 共用该规则。
+
 ```mermaid
 flowchart LR
   INTRO[SPY_INTRO<br/>spyIntro<br/>规则/词库/等待开局]

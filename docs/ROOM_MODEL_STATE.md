@@ -80,6 +80,7 @@ Room
 ├── modeSelectionActive     # 无活跃 Session 时，Host 正在选择模式
 ├── modeSelectionRevision   # Room 级模式选择令牌，初始为 0，每次进出递增
 ├── sessionOrdinal
+├── spyRecentPairKeys[]     # 谁是卧底近 5 局已抽词对键（wordA|wordB 排序），开局排除用
 ├── signalScope             # 当前 Silent 的轻量事务令牌（memberId 为当前行动者）或 null
 └── createdAt / updatedAt
 ```
