@@ -311,7 +311,7 @@
 }
 
 .section-rules .rules-item {
-  font-size: 24rpx;
+  font-size: 26rpx;
   line-height: 1.4;
 }
 

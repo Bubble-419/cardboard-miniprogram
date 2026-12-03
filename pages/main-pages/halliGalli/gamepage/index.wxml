@@ -97,6 +97,10 @@
                     data-key="{{step.key}}"
                     catchtap="handleStepCardTap"
                   >
+                    <text
+                      class="bell-entry-hint"
+                      wx:if="{{step.key === 'ring' && canOpenFullscreenBell}}"
+                    >点按铃铛打开全屏响铃</text>
                     <view class="step-img-wrap">
                       <image
                         class="step-img"
@@ -109,9 +113,7 @@
                     </view>
                     <view class="step-text-col">
                       <text class="step-title">{{step.title}}</text>
-                      <text class="step-desc">
-                        {{step.key === 'ring' && canOpenFullscreenBell ? '点按铃铛打开全屏响铃' : step.desc}}
-                      </text>
+                      <text class="step-desc">{{step.desc}}</text>
                     </view>
                   </view>
                   <view class="step-badge"><text class="step-num">{{step.num}}</text></view>
@@ -158,11 +160,11 @@
   <view class="fullscreen-bell-stage">
     <view
       class="fullscreen-bell-hit {{bellPressed ? 'is-pressed' : ''}}"
-      bindtap="handleRingBell"
+      catchtouchstart="handleRingBell"
       role="button"
       aria-label="按下铃铛"
     >
-      <image class="fullscreen-bell-icon" src="/assets/halliGalli/icon-bell.svg" mode="aspectFit" />
+      <image class="fullscreen-bell-icon" src="/assets/halliGalli/bell-cutout.png" mode="aspectFit" />
       <text class="fullscreen-bell-hint">按下响铃</text>
     </view>
 

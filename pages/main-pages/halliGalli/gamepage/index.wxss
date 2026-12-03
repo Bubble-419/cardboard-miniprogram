@@ -445,9 +445,18 @@
   transform: scale(1);
 }
 
-.step-wrap.is-bell-entry .step-desc {
+.bell-entry-hint {
+  position: absolute;
+  top: 12rpx;
+  left: 12rpx;
+  right: 64rpx;
+  z-index: 3;
+  font-size: 20rpx;
+  line-height: 28rpx;
   color: #45AD59;
   font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
 }
 
 @keyframes bell-entry-breathe {

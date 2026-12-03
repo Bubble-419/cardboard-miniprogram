@@ -116,12 +116,21 @@ test('德国心脏病房主通过说明书抢铃步骤进入全屏铃铛，干�
   assert.match(wxml, /canOpenFullscreenBell/);
   assert.match(wxml, /handleStepCardTap/);
   assert.match(wxml, /is-bell-entry/);
-  assert.match(wxml, /点按铃铛打开全屏响铃/);
+  assert.match(wxml, /class="bell-entry-hint"[\s\S]*点按铃铛打开全屏响铃/);
+  assert.match(wxml, /点按铃铛打开全屏响铃<\/text>[\s\S]*<view class="step-img-wrap">/);
+  assert.match(wxml, /点按铃铛打开全屏响铃[\s\S]*<text class="step-desc">\{\{step\.desc\}\}<\/text>/);
+  assert.doesNotMatch(wxml, /\? '点按铃铛打开全屏响铃' : step\.desc/);
   assert.match(wxml, /fullscreen-bell-mask/);
+  assert.match(wxml, /catchtouchstart="handleRingBell"/);
+  assert.doesNotMatch(wxml, /bindtap="handleRingBell"/);
+  assert.match(wxml, /fullscreen-bell-icon" src="\/assets\/halliGalli\/bell-cutout\.png"/);
+  assert.doesNotMatch(wxml, /fullscreen-bell-icon" src="\/assets\/halliGalli\/icon-bell\.svg"/);
+  assert.doesNotMatch(wxml, /fullscreen-bell-icon" src="\/assets\/halliGalli\/step-ring\.png"/);
   assert.match(wxml, /滑动以返回/);
   assert.doesNotMatch(wxml, /bell-entry-btn/);
   assert.doesNotMatch(wxml, />全屏铃铛</);
   assert.match(wxss, /\.step-wrap\.is-bell-entry/);
+  assert.match(wxss, /\.bell-entry-hint\s*\{[\s\S]*position:\s*absolute[\s\S]*top:\s*12rpx[\s\S]*left:\s*12rpx[\s\S]*right:\s*64rpx[\s\S]*color:\s*#45AD59[\s\S]*text-align:\s*left/);
   assert.match(wxss, /bell-entry-breathe/);
   assert.match(wxss, /bell-entry-glow/);
   assert.match(wxss, /@keyframes\s+bell-entry-breathe/);
@@ -194,7 +203,7 @@ test('全屏铃铛为本地叠层：点抢铃打开、响铃、滑动返回关�
   assert.equal(page.data.fullscreenBellOpen, false);
 });
 
-test('铃声与铃铛图标资源随包存在', () => {
+test('铃声与说明书同款铃铛抠图资源随包存在', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'assets/halliGalli/bell-ring.wav')));
-  assert.ok(fs.existsSync(path.join(ROOT, 'assets/halliGalli/icon-bell.svg')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'assets/halliGalli/bell-cutout.png')));
 });
