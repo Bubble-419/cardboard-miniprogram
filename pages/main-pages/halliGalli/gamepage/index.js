@@ -98,14 +98,17 @@ Page(withPageInteractionLock({
   },
 
   onUnload() {
+    this._pageVisible = false;
     this._stopStatePolling();
     this._disposeBellAudio();
   },
 
   onHide() {
+    this._pageVisible = false;
     if (this.data.fullscreenBellOpen) {
       this._closeFullscreenBell();
     }
+    this._disposeBellAudio();
   },
 
   async loadRoomData(roomId) {
@@ -154,6 +157,7 @@ Page(withPageInteractionLock({
         && (result.selectedModeId || roomState.selectedModeId) !== 'ganDengYan',
       selectedBG: result.selectedBG || roomState.selectedBG || null
     });
+    if (this._pageVisible && this.data.canOpenFullscreenBell) this._ensureBellAudio();
   },
 
   _startStatePolling() {
@@ -231,6 +235,7 @@ Page(withPageInteractionLock({
   /** 房主本地全屏铃铛：仅 UI 叠层，不写房间状态、不新建页面栈。 */
   handleOpenFullscreenBell() {
     if (!this.data.canOpenFullscreenBell || this.data.fullscreenBellOpen) return;
+    this._ensureBellAudio();
     this.setData({
       fullscreenBellOpen: true,
       bellPressed: false,
@@ -256,12 +261,12 @@ Page(withPageInteractionLock({
 
   handleRingBell() {
     if (!this.data.fullscreenBellOpen) return;
+    this._playBellSound();
     this.setData({ bellPressed: true });
     if (this._bellPressTimer) clearTimeout(this._bellPressTimer);
     this._bellPressTimer = setTimeout(() => {
       if (this.data.fullscreenBellOpen) this.setData({ bellPressed: false });
     }, 280);
-    this._playBellSound();
     try {
       if (typeof wx.vibrateShort === 'function') {
         wx.vibrateShort({ type: 'medium' });
@@ -272,20 +277,30 @@ Page(withPageInteractionLock({
   _ensureBellAudio() {
     if (this._bellAudio) return this._bellAudio;
     if (typeof wx.createInnerAudioContext !== 'function') return null;
-    const audio = wx.createInnerAudioContext();
-    audio.src = BELL_RING_SRC;
-    audio.obeyMuteSwitch = false;
-    this._bellAudio = audio;
-    return audio;
+    try {
+      const device = typeof wx.getDeviceInfo === 'function' ? wx.getDeviceInfo() : {};
+      // iOS 保留原生音频驱动，沿用静音开关设置。
+      const useWebAudioImplement = Boolean(device.platform && device.platform !== 'ios');
+      const audio = wx.createInnerAudioContext({ useWebAudioImplement });
+      this._bellAudio = audio;
+      audio.obeyMuteSwitch = false;
+      audio.src = BELL_RING_SRC;
+      return audio;
+    } catch (err) {
+      this._disposeBellAudio();
+      console.warn('halliGalli preload bell sound', err);
+      return null;
+    }
   },
 
   _playBellSound() {
     const audio = this._ensureBellAudio();
     if (!audio) return;
     try {
-      audio.stop();
-      audio.seek(0);
+      // stop 后 play 会从起点播放，第一次直接播放。
+      if (this._bellPlaybackRequested) audio.stop();
       audio.play();
+      this._bellPlaybackRequested = true;
     } catch (err) {
       console.warn('halliGalli bell sound', err);
     }
@@ -296,6 +311,7 @@ Page(withPageInteractionLock({
       clearTimeout(this._bellPressTimer);
       this._bellPressTimer = null;
     }
+    this._bellPlaybackRequested = false;
     if (!this._bellAudio) return;
     try {
       this._bellAudio.stop();
@@ -415,6 +431,7 @@ Page(withPageInteractionLock({
     // 从情境卡返回后恢复房间订阅
     if (this.data.roomId) {
       this._pageVisible = true;
+      if (this.data.canOpenFullscreenBell) this._ensureBellAudio();
       this._startStatePolling();
     }
   }

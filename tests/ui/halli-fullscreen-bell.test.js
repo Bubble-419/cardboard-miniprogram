@@ -12,7 +12,7 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-function loadPageFactory() {
+function loadPageFactory(wxOverrides) {
   const source = read('pages/main-pages/halliGalli/gamepage/index.js');
   let pageDef = null;
   const sandbox = {
@@ -66,7 +66,8 @@ function loadPageFactory() {
       },
       vibrateShort() {},
       nextTick(fn) { fn(); },
-      createSelectorQuery: undefined
+      createSelectorQuery: undefined,
+      ...wxOverrides
     },
     console,
     setTimeout,
@@ -78,7 +79,7 @@ function loadPageFactory() {
 }
 
 function createPage(overrides = {}) {
-  const definition = loadPageFactory();
+  const definition = loadPageFactory(overrides.wx);
   const page = Object.assign(Object.create(definition), definition, {
     data: { ...definition.data, ...overrides.data },
     setData(patch) {
@@ -201,6 +202,80 @@ test('全屏铃铛为本地叠层：点抢铃打开、响铃、滑动返回关�
   assert.ok(page.data.slideProgress >= 0.82);
   page.onSlideTouchEnd();
   assert.equal(page.data.fullscreenBellOpen, false);
+});
+
+test('房主规则页提前加载铃声，首次触碰直接播放，连按从头重播', async () => {
+  const calls = [];
+  const page = createPage({
+    data: { roomId: 'room-1' },
+    onSetData(patch) {
+      if (patch.bellPressed === true) calls.push('press');
+    },
+    wx: {
+      getDeviceInfo: () => ({ platform: 'android' }),
+      createInnerAudioContext(options) {
+        calls.push(['create', options && options.useWebAudioImplement]);
+        return {
+          set src(value) { calls.push(['load', value]); },
+          stop() { calls.push('stop'); },
+          seek() { calls.push('seek'); },
+          play() { calls.push('play'); },
+          destroy() { calls.push('destroy'); }
+        };
+      }
+    }
+  });
+  const snapshot = {
+    ok: true,
+    isHost: true,
+    selectedModeId: 'halliGalli',
+    members: [{ playerIndex: 1, nickName: '房主', isMe: true }]
+  };
+  const preload = [['create', true], ['load', '/assets/halliGalli/bell-ring.wav']];
+  page.onShow();
+  await page._applySnapshot({ ...snapshot, selectedModeId: 'ganDengYan' });
+  await page._applySnapshot({ ...snapshot, isHost: false });
+  assert.deepEqual(calls, []);
+
+  await page._applySnapshot(snapshot);
+  assert.deepEqual(calls.splice(0), preload);
+  page.handleOpenFullscreenBell();
+
+  page.handleRingBell();
+  assert.deepEqual(calls.splice(0), ['play', 'press']);
+  page.handleRingBell();
+  assert.deepEqual(calls.splice(0), ['stop', 'play', 'press']);
+
+  page.onHide();
+  assert.equal(page.data.fullscreenBellOpen, false);
+  assert.deepEqual(calls.splice(0), ['stop', 'destroy']);
+  await page._applySnapshot(snapshot);
+  assert.deepEqual(calls, []);
+  page.onShow();
+  assert.deepEqual(calls.splice(0), preload);
+  page.handleOpenFullscreenBell();
+  page.handleRingBell();
+  assert.deepEqual(calls.splice(0), ['play', 'press']);
+  page.onUnload();
+  assert.deepEqual(calls.splice(0), ['stop', 'destroy']);
+});
+
+test('iOS 铃声使用支持静音开关设置的播放方式', () => {
+  const calls = [];
+  const page = createPage({
+    data: { canOpenFullscreenBell: true },
+    wx: {
+      getDeviceInfo: () => ({ platform: 'ios' }),
+      createInnerAudioContext(options) {
+        calls.push(options && options.useWebAudioImplement);
+        return { set obeyMuteSwitch(value) { calls.push(value); }, stop() {}, destroy() {} };
+      }
+    }
+  });
+
+  page.handleOpenFullscreenBell();
+  assert.deepEqual(calls, [false, false]);
+  page.onUnload();
 });
 
 test('铃声与说明书同款铃铛抠图资源随包存在', () => {
